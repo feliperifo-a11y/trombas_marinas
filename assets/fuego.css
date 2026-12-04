@@ -1,6 +1,9 @@
 /* Fuego y humo en tierra, zonas III a VI (trasladado desde MeteoIA) */
-.ctrls button#btnFuego{color:#c62828}
-.ctrls button#btnFuego.on{background:#d84315;color:#fff}
+/* El panel va en la columna de la pestaña, no sobre el mapa */
+#ladoFH .uv-panel{position:static;width:auto;max-width:none;max-height:none;overflow:visible;padding:0;background:none;border:0;box-shadow:none;font-size:13px;--panel:#0b1d31;--ink:#e8f1fa;--line:#1d3a58;--muted:#8fa7bf}
+#ladoFH .uv-cab b{font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+#ladoFH .fuego-dias button[aria-pressed="true"]{background:#2f8cff;border-color:#5fb0ff}
+@media (max-width:1100px){#mapaFH{height:70vh;min-height:460px}}
 .fuego-panel .fuego-etq{font-size:11px;color:#ffcf66;margin:4px 0}
 .fuego-reg{font-size:12px}
 .fuego-ver label{display:flex;align-items:center;gap:6px;font-size:12px;min-height:28px}
