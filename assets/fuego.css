@@ -1,0 +1,27 @@
+/* Fuego y humo en tierra, zonas III a VI (trasladado desde MeteoIA) */
+.ctrls button#btnFuego{color:#c62828}
+.ctrls button#btnFuego.on{background:#d84315;color:#fff}
+.fuego-panel .fuego-etq{font-size:11px;color:#ffcf66;margin:4px 0}
+.fuego-reg{font-size:12px}
+.fuego-ver label{display:flex;align-items:center;gap:6px;font-size:12px;min-height:28px}
+.fuego-dias{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.fuego-dias button{flex:1;min-height:32px;min-width:52px;font-size:12px;padding:3px 6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.fuego-dias button[aria-pressed="true"]{background:#155a8a;color:#fff;border-color:#155a8a}
+.fuego-ley div{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;margin:5px 0}
+.fuego-ley b{flex-basis:100%;font-size:11px}
+.fuego-ley span{display:inline-flex;align-items:center;gap:5px}
+.fuego-ley i{display:inline-block;width:12px;height:10px;border-radius:2px}
+.fuego-ley i.f30{background:transparent;border:2px solid #ff6d00;width:9px;height:7px}
+.fuego-alerta{font-size:12px}
+.fuego-ciu span{display:flex;align-items:center;justify-content:center;width:30px;height:20px;box-sizing:border-box;border:2px solid #fff;border-radius:4px;color:#fff;font:700 11px/1 system-ui,sans-serif;text-shadow:0 0 2px #000;box-shadow:0 1px 3px #0006}
+.fuego-ciu.f30 span{border-color:#ff6d00;box-shadow:0 0 0 2px #ff6d00,0 1px 3px #0006}
+.fuego-ficha{width:300px;max-width:calc(100vw - 110px);line-height:1.4}
+.fuego-ficha p{margin:6px 0}
+.fuego-303030{display:inline-block;padding:0 5px;border-radius:3px;background:#ff6d00;color:#fff;font-weight:700}
+.fuego-tabla-env{overflow-x:auto;max-width:100%}
+.fuego-tabla{width:100%;border-collapse:collapse;margin:6px 0;font-size:11px}
+.fuego-tabla th,.fuego-tabla td{padding:3px 2px;border-bottom:1px solid #8884;text-align:center;color:var(--ink,#e8f1fa)}
+.fuego-tabla th{font-weight:600;font-size:10px}
+.fuego-tabla tr.sel td{background:#2f8cff33;font-weight:600}
+.fuego-mp{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+@media(max-width:600px){.fuego-ficha{width:250px}.fuego-tabla{font-size:10px}.fuego-tabla th{font-size:9px}}
