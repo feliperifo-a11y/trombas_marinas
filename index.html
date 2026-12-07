@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/ios-180.png">
 <link rel="stylesheet" href="assets/leaflet.css">
 <link rel="stylesheet" href="assets/sitio.css">
-<link rel="stylesheet" href="assets/trombas.css?v=20261207c">
+<link rel="stylesheet" href="assets/trombas.css?v=20261207e">
 <link rel="stylesheet" href="assets/fuego.css?v=20261204b">
 </head>
 <body>
@@ -32,6 +32,7 @@
   <button type="button" role="tab" id="tabTr" aria-controls="vistaTr" aria-selected="true">Trombas</button>
   <button type="button" role="tab" id="tabRA" aria-controls="vistaRA" aria-selected="false" tabindex="-1">Ríos atmosféricos</button>
   <button type="button" role="tab" id="tabFH" aria-controls="vistaFH" aria-selected="false" tabindex="-1">Fuego y humo</button>
+  <button type="button" role="tab" id="tabWM" aria-controls="vistaWM" aria-selected="false" tabindex="-1">WRF MIA</button>
 </div>
 <div id="vistaTr" role="tabpanel" aria-labelledby="tabTr">
 <section class="resumen" id="resumen" aria-live="polite"><p class="rs-tit">Cargando el pronóstico…</p></section>
@@ -90,7 +91,32 @@
   </div>
 </div>
 </div>
-<footer class="pie"><p>Datos: NOAA/NCEP (GFS 0,25° y GEFS 0,5°), ECMWF (IFS y ENS 0,25°, datos abiertos con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY-4.0</a>; los índices los calcula esta página), modelo comunitario MONAN (INPE/CPTEC), corrido por esta página con condiciones iniciales y de borde del GFS, productos de ríos atmosféricos (IVT, IWV, isoterma de 0 °C, lluvia y corte en 77° W) calculados por esta página con el GFS 0,25°, la escala de Ralph et al. (2019, BAMS 100), viento ECMWF IFS 9 km procesado por <a href="https://meteoia.cl">MeteoIA</a> (botón de viento del mapa), viento del WRF 4.8.1 propio a 3 y 12 km con condiciones iniciales del GFS (botón WRF del mapa), focos de calor VIIRS 375 m de NASA FIRMS (LANCE), meteorología de incendio de Open-Meteo (CC BY 4.0) y MP2,5 del pronóstico CAMS de Copernicus (pestaña Fuego y humo, solo en tierra de las zonas III a VI), y avisos del Servicio Meteorológico de la Armada. El catálogo de trombas observadas incorpora datos de Bastías-Curivil et al. (2025), <a href="https://doi.org/10.6084/m9.figshare.25119566" target="_blank" rel="noopener">Tornadoes and Waterspouts in Chile</a>, figshare v5, licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Se actualiza solo con cada corrida nueva. Proyecto sin fines de lucro asociado a <a href="https://meteoia.cl">MeteoIA</a>.</p><a href="mailto:meteoiachile@gmail.com?subject=Sugerencia%20Trombas%20MeteoIA">¿Sugerencias o comentarios? Escríbenos</a></footer>
+<div id="vistaWM" role="tabpanel" aria-labelledby="tabWM" hidden>
+<div class="wrap">
+  <section class="mapCard" id="mapaWM">
+    <div id="mapWM" class="mapaRA" role="application" aria-label="Mapa del modelo WRF propio: viento y nubosidad en las zonas III a VI"></div>
+    <div class="ctrls">
+      <button type="button" id="btnInicioWM" title="Ver las zonas III a VI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      <button type="button" id="btnFullWM" title="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </section>
+  <div class="col">
+    <section class="card"><h2>WRF MIA <a href="https://meteoia.cl/ia.html" target="_blank" rel="noopener">MeteoIA ↗</a></h2>
+      <p class="ra-intro">Modelo regional WRF 4.8.1 corrido en un equipo propio, con condiciones iniciales y de borde del GFS de NOAA: 3 km en la zona central (29,6° a 36,3° S) y 12 km en el resto, una corrida al día con 48 horas de pronóstico. Aquí se muestra solo en las zonas III a VI.</p>
+      <p class="ra-nota">Modelo experimental en evaluación. <b>No constituye aviso.</b></p>
+      <h3 class="ra-h">Qué muestra</h3>
+      <ul class="wm-lista">
+        <li><b>Viento 10 m:</b> rapidez y dirección, con flechas.</li>
+        <li><b>Nubes bajas, medias y altas:</b> fracción del cielo cubierta en cada capa (superficie a 2000 m, 2000 a 6000 m y sobre 6000 m).</li>
+        <li><b>Base de nubes:</b> altura de la base de las nubes bajas. Bases bajas y húmedas favorecen las trombas.</li>
+        <li><b>Bahías:</b> viento del momento, rachas estimadas donde hay calibración y el pronóstico escrito por día.</li>
+      </ul>
+      <p class="ra-pie">Las rachas se estiman con lo aprendido del boletín profesional de bahías (MeteoIA): el WRF no entrega racha directa. Toca el mapa o una bahía para ver la ficha con la evolución de 48 horas.</p>
+    </section>
+  </div>
+</div>
+</div>
+<footer class="pie"><p>Datos: NOAA/NCEP (GFS 0,25° y GEFS 0,5°), ECMWF (IFS y ENS 0,25°, datos abiertos con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY-4.0</a>; los índices los calcula esta página), modelo comunitario MONAN (INPE/CPTEC), corrido por esta página con condiciones iniciales y de borde del GFS, productos de ríos atmosféricos (IVT, IWV, isoterma de 0 °C, lluvia y corte en 77° W) calculados por esta página con el GFS 0,25°, la escala de Ralph et al. (2019, BAMS 100), viento ECMWF IFS 9 km procesado por <a href="https://meteoia.cl">MeteoIA</a> (botón de viento del mapa), viento, nubosidad y bahías del WRF 4.8.1 propio a 3 y 12 km con condiciones iniciales del GFS (botón WRF del mapa y pestaña WRF MIA), focos de calor VIIRS 375 m de NASA FIRMS (LANCE), meteorología de incendio de Open-Meteo (CC BY 4.0) y MP2,5 del pronóstico CAMS de Copernicus (pestaña Fuego y humo, solo en tierra de las zonas III a VI), y avisos del Servicio Meteorológico de la Armada. El catálogo de trombas observadas incorpora datos de Bastías-Curivil et al. (2025), <a href="https://doi.org/10.6084/m9.figshare.25119566" target="_blank" rel="noopener">Tornadoes and Waterspouts in Chile</a>, figshare v5, licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Se actualiza solo con cada corrida nueva. Proyecto sin fines de lucro asociado a <a href="https://meteoia.cl">MeteoIA</a>.</p><a href="mailto:meteoiachile@gmail.com?subject=Sugerencia%20Trombas%20MeteoIA">¿Sugerencias o comentarios? Escríbenos</a></footer>
 <div id="alertas" hidden role="dialog" aria-modal="true" aria-labelledby="alertasT">
   <div class="in-caja">
     <button type="button" class="in-cerrar" aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
@@ -161,7 +187,7 @@
 <script src="assets/leaflet.js"></script>
 <script src="assets/trombas.js?v=20261123g"></script>
 <script src="assets/ecmwf_viento.js?v=20261123g"></script>
-<script src="assets/wrf_viento.js?v=20261207d"></script>
+<script src="assets/wrf_viento.js?v=20261207e"></script>
 <script src="assets/ivt.js?v=20261126g"></script>
 <script src="assets/fuego.js?v=20261204b"></script>
 <script>
@@ -383,19 +409,47 @@
     document.getElementById('btnFullFH').onclick = () => { document.getElementById('mapaFH').classList.toggle('full'); document.getElementById('btnFullFH').classList.toggle('on'); setTimeout(() => mapFH.invalidateSize(), 60); };
     try { new ResizeObserver(() => mapFH.invalidateSize()).observe(document.getElementById('mapaFH')); } catch (e) {}
   }
-  const tabs = { tr: [document.getElementById('tabTr'), document.getElementById('vistaTr')], ra: [document.getElementById('tabRA'), document.getElementById('vistaRA')], fh: [document.getElementById('tabFH'), document.getElementById('vistaFH')] };
+  // Pestaña "WRF MIA": viento, nubosidad y bahías del WRF propio (datos de MeteoIA), solo en las zonas III a VI
+  let mapWM = null;
+  const VISTA_WM = [[-48, -78], [-32.8, -68.5]];
+  function iniciarWM() {
+    mapWM = L.map('mapWM', { minZoom: 3, maxZoom: 12, zoomSnap: 0.25, zoomControl: false, preferCanvas: true });
+    L.control.zoom({ position: 'bottomright' }).addTo(mapWM);
+    L.control.scale({ imperial: false, position: 'bottomright' }).addTo(mapWM);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Imagen © Esri', maxZoom: 17, maxNativeZoom: 13 }).addTo(mapWM);
+    const enc = innerWidth <= 760 ? { paddingTopLeft: [8, 8], paddingBottomRight: [60, 8] } : { paddingTopLeft: [330, 16], paddingBottomRight: [64, 16] };
+    mapWM.fitBounds(VISTA_WM, { ...enc, animate: false });
+    const zonasWM = L.layerGroup().addTo(mapWM);
+    const capa = crearCapaWRF(L, mapWM, escH, document.getElementById('mapaWM'), { nubes: true });
+    geoZonas.then(fs => {
+      if (!fs) return;
+      for (const f of fs) {
+        const g = L.geoJSON(f, { interactive: false, style: { color: '#ffffff', weight: 1.2, opacity: 0.7, fill: false, dashArray: '5 5' } }).addTo(zonasWM);
+        const c = g.getBounds().getCenter();
+        L.marker([c.lat, c.lng], { interactive: false, icon: L.divIcon({ className: 'zLbl', html: `<span>${escH(f.properties.id)}</span>`, iconSize: null }) }).addTo(zonasWM);
+      }
+      capa.ponerMascara(fs);
+    });
+    capa.addTo(mapWM);
+    document.getElementById('btnInicioWM').onclick = () => mapWM.flyToBounds(VISTA_WM, { ...enc, duration: 0.8 });
+    document.getElementById('btnFullWM').onclick = () => { document.getElementById('mapaWM').classList.toggle('full'); document.getElementById('btnFullWM').classList.toggle('on'); setTimeout(() => mapWM.invalidateSize(), 60); };
+    try { new ResizeObserver(() => mapWM.invalidateSize()).observe(document.getElementById('mapaWM')); } catch (e) {}
+  }
+  const tabs = { tr: [document.getElementById('tabTr'), document.getElementById('vistaTr')], ra: [document.getElementById('tabRA'), document.getElementById('vistaRA')], fh: [document.getElementById('tabFH'), document.getElementById('vistaFH')], wm: [document.getElementById('tabWM'), document.getElementById('vistaWM')] };
   const TIT = { tr: ['Trombas marinas', '¿Condiciones para trombas en los próximos días? · Valparaíso a San Pedro'],
     ra: ['Ríos atmosféricos', 'Transporte de vapor hacia Chile en los próximos 6 días · escala de Ralph en la costa'],
-    fh: ['Fuego y humo', 'Focos de calor, 30-30-30 y humo en tierra · Valparaíso a San Pedro'] };
+    fh: ['Fuego y humo', 'Focos de calor, 30-30-30 y humo en tierra · Valparaíso a San Pedro'],
+    wm: ['WRF MIA', 'Modelo regional propio: viento, nubosidad y bahías a 48 h · zonas III a VI'] };
   function abrirPestana(k, foco) {
     for (const [n, [t, v]] of Object.entries(tabs)) { const on = n === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; t.classList.toggle('on', on); v.hidden = !on; }
     if (k === 'ra') { if (!mapRA) iniciarRA(); else mapRA.invalidateSize(); }
     else if (k === 'fh') { if (!mapFH) iniciarFH(); else mapFH.invalidateSize(); }
+    else if (k === 'wm') { if (!mapWM) iniciarWM(); else mapWM.invalidateSize(); }
     else map.invalidateSize();
     document.title = TIT[k][0] + ' · MeteoIA';
     document.querySelector('.logo b').textContent = TIT[k][0];
     document.querySelector('.logo .tx').textContent = TIT[k][1];
-    history.replaceState(null, '', k === 'ra' ? '#rios' : k === 'fh' ? '#fuego' : location.pathname + location.search);
+    history.replaceState(null, '', k === 'ra' ? '#rios' : k === 'fh' ? '#fuego' : k === 'wm' ? '#wrf' : location.pathname + location.search);
     if (foco) tabs[k][0].focus();
   }
   const ORDEN = Object.keys(tabs);
@@ -407,6 +461,7 @@
   });
   if (location.hash === '#rios') abrirPestana('ra');
   else if (location.hash === '#fuego') abrirPestana('fh');
+  else if (location.hash === '#wrf') abrirPestana('wm');
 })();
 </script>
 <!-- MIA, la asistente de MeteoIA (chat con IA local); se mantiene en el repositorio meteo_naval -->
