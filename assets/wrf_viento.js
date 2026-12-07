@@ -8,6 +8,12 @@ function crearCapaWRF(L, map, escapar, contenedor) {
   const grupo = L.layerGroup(), flechas = L.layerGroup(), bahiasG = L.layerGroup();
   if (!map.getPane('wrfBahiaPane')) map.createPane('wrfBahiaPane').style.zIndex = 645;
   let bahias = null;                                  // bahías del WRF propio (data/wrf_propio.json de MeteoIA)
+  // Rachas por bahía: MeteoIA aprende del boletín profesional cuántos nudos suma la racha al sostenido (exceso_kt) y desde
+  // qué sostenido la pone el especialista (desde_kt), en data/wrf_ia_ajuste.json. Aquí se aplica la misma regla:
+  // racha = sostenido + exceso, redondeada a 5 kt, si el sostenido llega a desde_kt. Sin calibración no se estima.
+  let rachasCal = {};
+  const red5 = x => Math.round(x / 5) * 5;
+  const rachaDe = (nombre, vel) => { const c = rachasCal[nombre]; return c && c.exceso_kt && c.desde_kt != null && vel >= c.desde_kt ? red5(vel + c.exceso_kt) : null; };
   if (!map.getPane('wrfPane')) map.createPane('wrfPane').style.zIndex = 404;
   if (!map.getPane('wrfFlechaPane')) { const p = map.createPane('wrfFlechaPane'); p.style.zIndex = 407; p.style.pointerEvents = 'none'; }
   const panel = document.createElement('section'); panel.className = 'uv-panel wrf-panel'; panel.hidden = true;
@@ -124,6 +130,11 @@ function crearCapaWRF(L, map, escapar, contenedor) {
       const d = await r.json();
       bahias = (d.bahias || []).filter(b => b.punto && isFinite(b.punto.lat) && !b.error);
     } catch (e) { bahias = []; }
+    try {
+      const a = await fetch(WRF_BASE.replace(/viento_mia\/$/, '') + 'wrf_ia_ajuste.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(30000) }).then(r => r.json());
+      rachasCal = {}; for (const x of Object.values(a.bahias || {})) if (x.nombre && x.rachas) rachasCal[x.nombre] = Object.assign({ n: x.n }, x.rachas);
+      rachasCal._verif = a.verificacion || null;
+    } catch (e) { rachasCal = {}; }
     return bahias;
   }
   // Prioridad de etiquetas cuando no caben todas: primero las bahías principales
@@ -139,14 +150,15 @@ function crearCapaWRF(L, map, escapar, contenedor) {
       const { lat, lon } = b.punto; if (mascara && !enZonas(lat, lon)) continue;
       const r = vientoEn(actual, lat, lon);
       const col = r ? `rgb(${ecmwfRgb(r.vel).join(',')})` : '#ffffff';
-      const txt = r ? `${Math.round(r.vel)} kt ${ww3Rumbo(r.dir)}` : 's/d';
+      const ra = r ? rachaDe(b.nombre, r.vel) : null;
+      const txt = r ? `${Math.round(r.vel)} kt ${ww3Rumbo(r.dir)}${ra ? ` · R ${ra}` : ''}` : 's/d';
       const pt = map.latLngToContainerPoint([lat, lon]), caja = { x: pt.x + 16, y: pt.y - 9, w: (b.nombre.length + txt.length + 1) * 6.6, h: 16 };
       const conNombre = !choca(caja) && !choca({ x: pt.x - 7, y: pt.y - 7, w: 14, h: 14 });
       if (conNombre) ocupadas.push(caja);
       ocupadas.push({ x: pt.x - 7, y: pt.y - 7, w: 14, h: 14 });
-      L.marker([lat, lon], { pane: 'wrfBahiaPane', title: `${b.nombre}: ${txt}`, icon: L.divIcon({ className: 'wrf-bahia', iconSize: [14, 14], iconAnchor: [7, 7],
+      L.marker([lat, lon], { pane: 'wrfBahiaPane', title: `${b.nombre}: ${txt.replace(' · R ', ', rachas ')}${ra ? ' kt' : ''}`, icon: L.divIcon({ className: 'wrf-bahia', iconSize: [14, 14], iconAnchor: [7, 7],
         html: `<i style="background:${col}"></i>${conNombre ? `<b>${escapar(b.nombre)} <span>${escapar(txt)}</span></b>` : ''}` }) })
-        .bindTooltip(`${escapar(b.nombre)} · ${escapar(txt)}`, { direction: 'right', offset: [8, 0] })
+        .bindTooltip(`${escapar(b.nombre)} · ${escapar(txt.replace(' · R ', ', rachas '))}${ra ? ' kt' : ''}`, { direction: 'right', offset: [8, 0] })
         .on('click', () => fichaBahia(b)).addTo(bahiasG);
     }
   }
@@ -154,16 +166,21 @@ function crearCapaWRF(L, map, escapar, contenedor) {
     const P = b.pronostico || {}, dias = P.dias || [];
     const r = actual && vientoEn(actual, b.punto.lat, b.punto.lon), p = plazos[indice];
     const fdia = f => new Date(f + 'T12:00:00Z').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
-    const filas = dias.map(d => `<tr><th>${escapar(fdia(d.fecha))}</th><td><b>Viento:</b> ${escapar(d.viento || '–')}` +
+    const cal = rachasCal[b.nombre], ra = r ? rachaDe(b.nombre, r.vel) : null;
+    const filas = dias.map(d => { const rd = isFinite(d.viento_max_kt) ? rachaDe(b.nombre, d.viento_max_kt) : null; return `<tr><th>${escapar(fdia(d.fecha))}</th><td><b>Viento:</b> ${escapar(d.viento || '–')}` +
+      `${rd ? `<br><b>Rachas estimadas:</b> hasta ${rd} kt` : ''}` +
       `${d.nubosidad ? `<br><b>Cielo:</b> ${escapar(d.nubosidad)}${d.nubosidad_detalle ? ', ' + escapar(d.nubosidad_detalle) : ''}` : ''}` +
       `${d.precipitacion ? `<br><b>Lluvia:</b> ${escapar(d.precipitacion)}` : ''}` +
-      `${isFinite(d.temp_min) && isFinite(d.temp_max) ? `<br><b>T°:</b> ${d.temp_min} a ${d.temp_max} °C` : ''}</td></tr>`).join('');
+      `${isFinite(d.temp_min) && isFinite(d.temp_max) ? `<br><b>T°:</b> ${d.temp_min} a ${d.temp_max} °C` : ''}</td></tr>`; }).join('');
+    const notaR = cal && cal.exceso_kt && cal.desde_kt != null
+      ? `Rachas estimadas: sostenido + ${cal.exceso_kt} kt cuando el sostenido llega a ${cal.desde_kt} kt, aprendido de ${cal.n} días del boletín profesional (MeteoIA).`
+      : cal ? `Sin estimación de rachas: el boletín profesional las pone en ${Math.round((cal.frecuencia || 0) * 100)} % de los días en esta bahía.` : 'Sin calibración de rachas para esta bahía.';
     L.popup({ className: 'uv-popup', maxWidth: 360, autoPanPaddingTopLeft: [10, 10] }).setLatLng([b.punto.lat, b.punto.lon]).setContent(
       `<div class="uv-ficha wrf-ficha-b"><b>${escapar(b.nombre)}</b> · WRF propio ${escapar(b.resolucion || '')}` +
-      (r ? `<p>${escapar(ww3Fecha(p.valido))}<br><strong>${Math.round(r.vel)} kt</strong> ${ww3Rumbo(r.dir)} (${Math.round(r.dir)}°) · Beaufort ${ecmwfBeaufort(r.vel)}</p>` : '') +
+      (r ? `<p>${escapar(ww3Fecha(p.valido))}<br><strong>${Math.round(r.vel)} kt</strong> ${ww3Rumbo(r.dir)} (${Math.round(r.dir)}°) · Beaufort ${ecmwfBeaufort(r.vel)}${ra ? `<br>Rachas estimadas: <b>${ra} kt</b>` : ''}</p>` : '') +
       (P.situacion_sinoptica ? `<p class="wrf-sit">${escapar(P.situacion_sinoptica)}</p>` : '') +
       (filas ? `<table class="wrf-tabla">${filas}</table>` : '<p>Sin pronóstico escrito para esta bahía.</p>') +
-      `<small>Redacción automática desde la salida del modelo (corrida ${escapar(P.inicializacion_utc || '')} UTC). <a href="https://meteoia.cl/ia.html" target="_blank" rel="noopener">Ver en MeteoIA ↗</a></small></div>`).openOn(map);
+      `<p class="wrf-sit">${escapar(notaR)}</p><small>Redacción automática desde la salida del modelo (corrida ${escapar(P.inicializacion_utc || '')} UTC). <a href="https://meteoia.cl/ia.html" target="_blank" rel="noopener">Ver en MeteoIA ↗</a></small></div>`).openOn(map);
   }
   function pintarFlechas() {
     flechas.clearLayers();
