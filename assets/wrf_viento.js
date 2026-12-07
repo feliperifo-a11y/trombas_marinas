@@ -5,7 +5,9 @@
 // (zonas III a VI). Usa ww3Rumbo, ww3Fecha, ecmwfRgb y ecmwfBeaufort de ecmwf_viento.js (misma escala de colores).
 const WRF_BASE = 'https://meteoia.cl/data/viento_mia/';
 function crearCapaWRF(L, map, escapar, contenedor) {
-  const grupo = L.layerGroup(), flechas = L.layerGroup();
+  const grupo = L.layerGroup(), flechas = L.layerGroup(), bahiasG = L.layerGroup();
+  if (!map.getPane('wrfBahiaPane')) map.createPane('wrfBahiaPane').style.zIndex = 645;
+  let bahias = null;                                  // bahías del WRF propio (data/wrf_propio.json de MeteoIA)
   if (!map.getPane('wrfPane')) map.createPane('wrfPane').style.zIndex = 404;
   if (!map.getPane('wrfFlechaPane')) { const p = map.createPane('wrfFlechaPane'); p.style.zIndex = 407; p.style.pointerEvents = 'none'; }
   const panel = document.createElement('section'); panel.className = 'uv-panel wrf-panel'; panel.hidden = true;
@@ -18,6 +20,7 @@ function crearCapaWRF(L, map, escapar, contenedor) {
     '<div class="uv-escala ecmwf-escala" aria-label="Escala de viento de cero a sesenta y cuatro nudos o más"></div>' +
     '<div class="uv-marcas"><span>0 kt</span><span>16</span><span>32</span><span>48</span><span>64+ kt</span></div>' +
     '<label class="ww3-op"><input type="checkbox" checked> Flechas de dirección del viento</label>' +
+    '<label class="ww3-op"><input type="checkbox" class="wrf-chk-b" checked> Bahías con su viento y pronóstico</label>' +
     '<p class="uv-ayuda">Viento medio a 10 m del modelo propio, solo en las zonas III a VI. Pulsa el mapa para ver rapidez, dirección y su evolución.</p>' +
     '<details><summary>Actualización y alcance</summary><p class="uv-info"></p><p>Modelo regional WRF 4.8.1 (ARW) corrido en un equipo propio, con condiciones iniciales y de borde del GFS 0,25° de NOAA. ' +
     'Dos dominios anidados: 3 km en la zona central (29,6° a 36,3° S) y 12 km en el resto; en cada punto se muestra el más fino disponible. ' +
@@ -25,7 +28,7 @@ function crearCapaWRF(L, map, escapar, contenedor) {
   contenedor.appendChild(panel);
   L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
   const estado = panel.querySelector('.uv-estado'), selector = panel.querySelector('select'), slider = panel.querySelector('.uv-slider'), play = panel.querySelector('.uv-play');
-  const chkFlechas = panel.querySelector('.ww3-op input');
+  const chkFlechas = panel.querySelector('.ww3-op input'), chkBahias = panel.querySelector('.wrf-chk-b');
   let ind = null, plazos = [], indice = 0, timer = null, overlay = null, token = 0, actual = null, mascara = null;
   const cache = new Map();
   const activo = () => map.hasLayer(grupo);
@@ -110,7 +113,57 @@ function crearCapaWRF(L, map, escapar, contenedor) {
     if (overlay) grupo.removeLayer(overlay);
     overlay = L.imageOverlay(cv.toDataURL('image/png'), [[s, w], [n, e]], { pane: 'wrfPane', opacity: 0.72, interactive: true, bubblingMouseEvents: false,
       attribution: 'Viento: WRF propio (MeteoIA)' }).on('click', consultar).addTo(grupo);
-    pintarFlechas();
+    pintarFlechas(); pintarBahias();
+  }
+  // Bahías dentro de las zonas III a VI (con medio grado de tolerancia: el punto del modelo puede quedar en la orilla)
+  const enZonas = (la, lo) => [0, -0.1, 0.1].some(dl => [0, 0.25, -0.25, 0.5, -0.5].some(d => dentro(la + dl, lo + d)));   // Valparaíso queda justo en el límite norte de la zona III
+  async function cargarBahias() {
+    if (bahias) return bahias;
+    try {
+      const r = await fetch(WRF_BASE.replace(/viento_mia\/$/, '') + 'wrf_propio.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(30000) });
+      const d = await r.json();
+      bahias = (d.bahias || []).filter(b => b.punto && isFinite(b.punto.lat) && !b.error);
+    } catch (e) { bahias = []; }
+    return bahias;
+  }
+  // Prioridad de etiquetas cuando no caben todas: primero las bahías principales
+  const PRIORIDAD = ['Valparaíso', 'Talcahuano', 'San Antonio', 'Puerto Montt', 'Constitución', 'Corral', 'Lebu', 'Isla Mocha', 'Ancud', 'Quellón',
+    'Coronel', 'San Vicente', 'Lota', 'Lirquén', 'Puerto Saavedra', 'Isla Guafo', 'Golfo de Penas'];
+  const rango = n => { const k = PRIORIDAD.indexOf(n); return k < 0 ? 99 : k; };
+  function pintarBahias() {
+    bahiasG.clearLayers();
+    if (!bahias || !actual || !activo() || !chkBahias.checked) return;
+    const ocupadas = [];                                // cajas de etiquetas ya puestas (píxeles del mapa)
+    const choca = r => ocupadas.some(o => r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h);
+    for (const b of bahias.slice().sort((x, y) => rango(x.nombre) - rango(y.nombre))) {
+      const { lat, lon } = b.punto; if (mascara && !enZonas(lat, lon)) continue;
+      const r = vientoEn(actual, lat, lon);
+      const col = r ? `rgb(${ecmwfRgb(r.vel).join(',')})` : '#ffffff';
+      const txt = r ? `${Math.round(r.vel)} kt ${ww3Rumbo(r.dir)}` : 's/d';
+      const pt = map.latLngToContainerPoint([lat, lon]), caja = { x: pt.x + 16, y: pt.y - 9, w: (b.nombre.length + txt.length + 1) * 6.6, h: 16 };
+      const conNombre = !choca(caja) && !choca({ x: pt.x - 7, y: pt.y - 7, w: 14, h: 14 });
+      if (conNombre) ocupadas.push(caja);
+      ocupadas.push({ x: pt.x - 7, y: pt.y - 7, w: 14, h: 14 });
+      L.marker([lat, lon], { pane: 'wrfBahiaPane', title: `${b.nombre}: ${txt}`, icon: L.divIcon({ className: 'wrf-bahia', iconSize: [14, 14], iconAnchor: [7, 7],
+        html: `<i style="background:${col}"></i>${conNombre ? `<b>${escapar(b.nombre)} <span>${escapar(txt)}</span></b>` : ''}` }) })
+        .bindTooltip(`${escapar(b.nombre)} · ${escapar(txt)}`, { direction: 'right', offset: [8, 0] })
+        .on('click', () => fichaBahia(b)).addTo(bahiasG);
+    }
+  }
+  function fichaBahia(b) {
+    const P = b.pronostico || {}, dias = P.dias || [];
+    const r = actual && vientoEn(actual, b.punto.lat, b.punto.lon), p = plazos[indice];
+    const fdia = f => new Date(f + 'T12:00:00Z').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
+    const filas = dias.map(d => `<tr><th>${escapar(fdia(d.fecha))}</th><td><b>Viento:</b> ${escapar(d.viento || '–')}` +
+      `${d.nubosidad ? `<br><b>Cielo:</b> ${escapar(d.nubosidad)}${d.nubosidad_detalle ? ', ' + escapar(d.nubosidad_detalle) : ''}` : ''}` +
+      `${d.precipitacion ? `<br><b>Lluvia:</b> ${escapar(d.precipitacion)}` : ''}` +
+      `${isFinite(d.temp_min) && isFinite(d.temp_max) ? `<br><b>T°:</b> ${d.temp_min} a ${d.temp_max} °C` : ''}</td></tr>`).join('');
+    L.popup({ className: 'uv-popup', maxWidth: 360, autoPanPaddingTopLeft: [10, 10] }).setLatLng([b.punto.lat, b.punto.lon]).setContent(
+      `<div class="uv-ficha wrf-ficha-b"><b>${escapar(b.nombre)}</b> · WRF propio ${escapar(b.resolucion || '')}` +
+      (r ? `<p>${escapar(ww3Fecha(p.valido))}<br><strong>${Math.round(r.vel)} kt</strong> ${ww3Rumbo(r.dir)} (${Math.round(r.dir)}°) · Beaufort ${ecmwfBeaufort(r.vel)}</p>` : '') +
+      (P.situacion_sinoptica ? `<p class="wrf-sit">${escapar(P.situacion_sinoptica)}</p>` : '') +
+      (filas ? `<table class="wrf-tabla">${filas}</table>` : '<p>Sin pronóstico escrito para esta bahía.</p>') +
+      `<small>Redacción automática desde la salida del modelo (corrida ${escapar(P.inicializacion_utc || '')} UTC). <a href="https://meteoia.cl/ia.html" target="_blank" rel="noopener">Ver en MeteoIA ↗</a></small></div>`).openOn(map);
   }
   function pintarFlechas() {
     flechas.clearLayers();
@@ -178,7 +231,7 @@ function crearCapaWRF(L, map, escapar, contenedor) {
       const nuevo = await r.json();
       if (!nuevo.campos?.length) throw Error('sin campos');
       if (ind && nuevo.ciclo === ind.ciclo && nuevo.generado === ind.generado) return;
-      ind = nuevo; cache.clear();
+      ind = nuevo; cache.clear(); bahias = null; cargarBahias().then(pintarBahias);
       const c0 = Date.UTC(+ind.ciclo.slice(0, 4), +ind.ciclo.slice(4, 6) - 1, +ind.ciclo.slice(6, 8), +ind.ciclo.slice(8, 10));
       const porT = new Map();
       for (const c of ind.campos) { if (!porT.has(c.valido)) porT.set(c.valido, []); porT.get(c.valido).push(c); }
@@ -198,9 +251,10 @@ function crearCapaWRF(L, map, escapar, contenedor) {
   panel.querySelector('.uv-siguiente').onclick = () => { detener(); mostrar(indice + 1); };
   play.onclick = () => { if (timer) return detener(); play.textContent = 'Pausa'; play.setAttribute('aria-pressed', 'true'); timer = setInterval(() => mostrar(indice + 1), 1200); };
   chkFlechas.onchange = pintarFlechas;
-  map.on('moveend zoomend', () => { if (activo()) pintarFlechas(); });
-  grupo.on('add', () => { panel.hidden = false; flechas.addTo(map); cargar(); });
-  grupo.on('remove', () => { panel.hidden = true; detener(); map.removeLayer(flechas); map.closePopup(); });
+  chkBahias.onchange = pintarBahias;
+  map.on('moveend zoomend', () => { if (activo()) { pintarFlechas(); pintarBahias(); } });
+  grupo.on('add', () => { panel.hidden = false; flechas.addTo(map); bahiasG.addTo(map); cargarBahias().then(pintarBahias); cargar(); });
+  grupo.on('remove', () => { panel.hidden = true; detener(); map.removeLayer(flechas); map.removeLayer(bahiasG); map.closePopup(); });
   setInterval(() => { if (activo()) cargar(); }, 30 * 60000);
   grupo.ponerMascara = fs => { mascara = fs; if (activo() && actual) pintar(); };
   return grupo;
