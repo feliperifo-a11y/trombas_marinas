@@ -185,12 +185,21 @@ def resumir(pts, ok, areas, pos, lat_p, lon_p, validas, paso):
     cols = {d: [k for k, v in enumerate(validas) if v.astimezone(TZ).date().isoformat() == d] for d in dias}
     pct = lambda x: [int(v) for v in np.rint(100 * x)]
     prob, prob_dia, pp, ppd = {a: {} for a in areas}, {a: {} for a in areas}, {}, {}
+    prob_dia_desde = {a: {} for a in areas}
     for ind in CRITERIOS:
         cubo = np.stack([pts[m][ind] for m in ok])                     # miembros × plazos × puntos
         for a in areas:
             mat = cubo[:, :, pos[a]].any(2)                            # miembros × plazos
             prob[a][ind] = pct(mat.mean(0))
             prob_dia[a][ind] = {d: pct(mat[:, cols[d]].any(1).mean(keepdims=True))[0] for d in dias}
+            # Lo mismo, pero empezando en cada plazo del día en vez de en el primero. La página
+            # usa el tramo que todavía no vence, para no seguir anunciando como vigente un pico
+            # que ya pasó. Hay que calcularlo acá porque la unión por miembro —"algún miembro en
+            # algún momento"— no se puede reconstruir desde los porcentajes plazo a plazo.
+            prob_dia_desde[a][ind] = {
+                d: [pct(mat[:, cols[d][j:]].any(1).mean(keepdims=True))[0]
+                    for j in range(len(cols[d]))]
+                for d in dias}
         pp[ind] = [pct(cubo[:, k].mean(0)) for k in range(len(validas))]
         ppd[ind] = {d: pct(cubo[:, cols[d]].any(1).mean(0)) for d in dias}
     zona = [""] * len(lat_p)
@@ -198,7 +207,7 @@ def resumir(pts, ok, areas, pos, lat_p, lon_p, validas, paso):
         for k in pos[a]:
             zona[k] = zona[k] or a
     return {"validas": [v.strftime("%Y-%m-%dT%H:%MZ") for v in validas], "dias": dias,
-            "prob": prob, "prob_dia": prob_dia,
+            "prob": prob, "prob_dia": prob_dia, "prob_dia_desde": prob_dia_desde,
             "grilla": {"paso": paso, "puntos": [[round(float(la), 2), round(float(lo), 2)] for la, lo in zip(lat_p, lon_p)], "zona": zona},
             "prob_punto": pp, "prob_punto_dia": ppd}
 

@@ -324,22 +324,42 @@ function crearTrombas(L, map, h) {
     if (prob.grilla) mostrarVista('prob');
   }
 
+  // ---- Nivel del día contando solo lo que queda por delante ------------------
+  // Un plazo de 6 h sigue describiendo el período en curso hasta tres horas después de su hora
+  // válida; pasado eso no puede seguir inflando el nivel del día. Sin esto, a las 20:00 la página
+  // anunciaba "muy alta" para hoy por un pico de las 09:00 cuando lo que quedaba del día era 0 %.
+  const GRACIA_MS = 3 * 3600e3;
+  const diaDe = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+  const plazosDe = (d, f) => d.validas.reduce((a, v, k) => (diaDe(v) === f && a.push(k), a), []);
+  const plazosVivos = (d, f) => { const lim = Date.now() - GRACIA_MS;
+    return plazosDe(d, f).filter(k => new Date(d.validas[k]).getTime() >= lim); };
+  const diasVivos = d => d.dias.filter(f => plazosVivos(d, f).length);
+  function valDia(d, z, f, ind) {
+    const todos = plazosDe(d, f), viv = plazosVivos(d, f);
+    if (!viv.length) return null;
+    const desde = d.prob_dia_desde?.[z]?.[ind]?.[f];        // tramo exacto, unión por miembro
+    if (desde) return desde[todos.indexOf(viv[0])] ?? null;
+    if (viv.length === todos.length) return d.prob_dia?.[z]?.[ind]?.[f] ?? null;
+    const serie = d.prob?.[z]?.[ind] || [];                 // archivo anterior: máximo de lo vivo
+    return Math.max(...viv.map(k => serie[k] ?? 0));
+  }
+
   function pintarProb() {
-    const d = prob, hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
-    const dias = d.dias.filter(f => f >= hoy);
+    const d = prob;
+    const dias = diasVivos(d);
     const viejaP = Date.now() - new Date(d.generado) > (MODELOS[modelo].viejoProbH || 22) * 3600e3;
     psub.innerHTML = modo === 'simple'
       ? `Según ${d.miembros} escenarios del modelo GFS (NOAA) · actualizado ${escH(horaChile(d.generado))}${viejaP ? ' · <b class="mar-viejo">datos atrasados</b>' : ''}. Toca una casilla para verla en el mapa.`
       : `Corrida ${escH(d.corrida.replace('T', ' ').replace('Z', ' UTC'))} · ${escH(d.fuente)} · procesada ${escH(horaChile(d.generado))} (hora Chile)${viejaP ? ' · <b class="mar-viejo">corrida antigua</b>' : ''}`;
     ptabla.innerHTML = `<div class="ev-tw"><table class="ev-tabla tr-pt"><thead><tr><th>Zona</th>${dias.map(f => `<th>${escH(diaLargo(f))}</th>`).join('')}</tr></thead><tbody>` +
       d.areas.map(a => `<tr><th title="${escH(a.nombre)}">${escH(a.nombre.replace(/^Zona (\S+) · /, '$1 · '))}</th>` +
-        dias.map(f => { const v = d.prob_dia[a.id][indProb]?.[f]; return `<td><button type="button" class="tr-pc tr-${claseP(v)}${celdaProb && celdaProb[0] === a.id && celdaProb[1] === f ? ' sel' : ''}" data-a="${a.id}" data-f="${f}"${modo === 'simple' && v != null ? ` title="${v} % de los escenarios"` : ''}>${v == null ? '–' : modo === 'simple' ? nivel(v) : v + ' %'}</button></td>`; }).join('') + '</tr>').join('') +
+        dias.map(f => { const v = valDia(d, a.id, f, indProb); return `<td><button type="button" class="tr-pc tr-${claseP(v)}${celdaProb && celdaProb[0] === a.id && celdaProb[1] === f ? ' sel' : ''}" data-a="${a.id}" data-f="${f}"${modo === 'simple' && v != null ? ` title="${v} % de los escenarios"` : ''}>${v == null ? '–' : modo === 'simple' ? nivel(v) : v + ' %'}</button></td>`; }).join('') + '</tr>').join('') +
       '</tbody></table></div>';
     ptabla.querySelectorAll('.tr-pc').forEach(b => b.onclick = () => elegirProb(b.dataset.a, b.dataset.f));
     if (celdaProb && dias.includes(celdaProb[1])) elegirProb(...celdaProb, true);
     else if (dias.length) {   // de entrada: el día más cercano con mayor probabilidad y la zona donde ocurre
       let mejor = [d.areas[0].id, dias[0]], vmax = -1;
-      for (const f of dias.slice(0, 2)) for (const a of d.areas) { const v = d.prob_dia[a.id][indProb]?.[f] ?? -1; if (v > vmax) { vmax = v; mejor = [a.id, f]; } }
+      for (const f of dias.slice(0, 2)) for (const a of d.areas) { const v = valDia(d, a.id, f, indProb) ?? -1; if (v > vmax) { vmax = v; mejor = [a.id, f]; } }
       plazoProb = null; elegirProb(...mejor, true);
     }
   }
@@ -374,7 +394,7 @@ function crearTrombas(L, map, h) {
       for (const g of zonasGeo) {
         const id = g.properties.id, sz = d.prob[id];
         if (!sz) continue;
-        const v = plazoProb != null ? sz.alguno?.[plazoProb] : d.prob_dia[id].alguno?.[f], k = claseP(v), elegida = id === a.id;
+        const v = plazoProb != null ? sz.alguno?.[plazoProb] : valDia(d, id, f, 'alguno'), k = claseP(v), elegida = id === a.id;
         const cuando = plazoProb != null ? horaChile(d.validas[plazoProb]) : diaLargo(f);
         L.geoJSON(g, { style: { color: elegida ? '#ffffff' : '#9fb4c8', weight: elegida ? 2.4 : 1, opacity: 0.9, fillColor: COLOR_P[k] || '#ffffff', fillOpacity: v ? OPAC_P[k] : 0.06 } })
           .bindTooltip(`Zona ${escH(id)} · ${escH(nivel(v))}`, { sticky: true })
@@ -778,7 +798,7 @@ function crearTrombas(L, map, h) {
   }
   function pintarResumen() {
     const el = h.resumen; if (!el) return;
-    const ahora = new Date(), hoy = ahora.toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+    const ahora = new Date();
     const fecha = iso => new Date(iso).toLocaleString('es-CL', { timeZone: 'America/Santiago', weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '');
     const vigentes = avs ? Object.values(avs.avisos).filter(a => a.desde && a.hasta && new Date(a.desde) <= ahora && ahora <= new Date(a.hasta)) : [];
     let html = vigentes.map(a => `<div class="rs-aviso" role="alert"><b>Aviso de la Armada vigente: trombas marinas.</b> ${escH(a.sector || '')}${a.zonas && a.zonas.length ? ` (zona${a.zonas.length > 1 ? 's' : ''} ${escH(a.zonas.join(', '))})` : ''}, hasta el ${escH(fecha(a.hasta))}.${a.url ? ` <a href="${escH(a.url)}" target="_blank" rel="noopener">Ver aviso ↗</a>` : ''}</div>`).join('');
@@ -787,8 +807,8 @@ function crearTrombas(L, map, h) {
       el.innerHTML = html + '<p class="rs-tit">El pronóstico se está actualizando. Vuelve a revisar en unos minutos.</p>';
       return;
     }
-    const dias = d.dias.filter(f => f >= hoy), zonas = d.areas.map(a => a.id);
-    const val = (z, f) => d.prob_dia[z]?.alguno?.[f];
+    const dias = diasVivos(d), zonas = d.areas.map(a => a.id);
+    const val = (z, f) => valDia(d, z, f, 'alguno');
     let vmax = 0, fmax = null;
     for (const f of dias) for (const z of zonas) { const v = val(z, f) ?? 0; if (v > vmax) { vmax = v; fmax = f; } }
     const lista = ids => ids.length === 1 ? `la zona ${ids[0]} (${NOMBRE_ZONA[ids[0]] || ''})` : `las zonas ${ids.slice(0, -1).join(', ')} y ${ids[ids.length - 1]}`;

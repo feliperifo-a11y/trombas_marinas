@@ -301,9 +301,23 @@
     if (!ta.dataset.editado) {
       try {
         const d = await fetch('data/trombas_prob.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(15000) }).then(r => r.json());
-        const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+        // Solo los plazos que aún no vencen: un borrador de aviso no puede nacer de un pico
+        // que ya pasó. Misma regla que el resumen público (assets/trombas.js).
+        const diaDe = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+        const lim = Date.now() - 3 * 3600e3;
+        const vivosDe = f => (d.validas || []).reduce((a, v, k) => (diaDe(v) === f && new Date(v).getTime() >= lim && a.push(k), a), []);
+        const todosDe = f => (d.validas || []).reduce((a, v, k) => (diaDe(v) === f && a.push(k), a), []);
         let m = null;
-        for (const f of d.dias.filter(x => x >= hoy)) for (const z of d.areas.map(a => a.id)) { const v = d.prob_dia?.[z]?.alguno?.[f] ?? 0; if (!m || v > m.v) m = { z, f, v }; }
+        for (const f of d.dias) {
+          const viv = vivosDe(f); if (!viv.length) continue;
+          for (const z of d.areas.map(a => a.id)) {
+            const desde = d.prob_dia_desde?.[z]?.alguno?.[f];
+            const v = desde ? (desde[todosDe(f).indexOf(viv[0])] ?? 0)
+              : viv.length === todosDe(f).length ? (d.prob_dia?.[z]?.alguno?.[f] ?? 0)
+              : Math.max(0, ...viv.map(k => d.prob?.[z]?.alguno?.[k] ?? 0));
+            if (!m || v > m.v) m = { z, f, v };
+          }
+        }
         if (m && m.v > 0) {
           pronAviso = { nivel: NIV_TXT(m.v), v: m.v };
           if (!document.getElementById('redSector').value) document.getElementById('redSector').value = `zona ${m.z} (${ZN[m.z]})`;
