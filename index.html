@@ -225,12 +225,12 @@
     return fs;
   }).catch(() => null);
 
-  // Regiones administrativas de O'Higgins a Aysén (límites oficiales simplificados a ~500 m), como referencia en tierra.
+  // Regiones administrativas de Valparaíso a Aysén (límites oficiales simplificados a ~500 m), como referencia en tierra.
   // Van en su propio panel bajo los marcadores y no reciben clics, para no tapar las celdas ni la ficha por punto.
   map.createPane('regiones').style.zIndex = 390;
   map.getPane('regiones').style.pointerEvents = 'none';
   const regiones = L.layerGroup().addTo(map);
-  fetch('data/geo/regiones_VI_XI.json?v=20261211').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(g => {
+  fetch('data/geo/regiones.json?v=20261211b').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(g => {
     L.geoJSON(g, { pane: 'regiones', renderer: L.svg({ pane: 'regiones' }), interactive: false,
       style: { color: '#ffc861', weight: 1.3, opacity: 0.9, fillColor: '#ffc861', fillOpacity: 0.05 } }).addTo(regiones);
     for (const f of g.features) L.marker(f.properties.etiqueta, { pane: 'regiones', interactive: false,
@@ -257,7 +257,7 @@
   btnViento.onclick = () => { map.hasLayer(vientoEC) ? map.removeLayer(vientoEC) : vientoEC.addTo(map); };
   map.on('layeradd layerremove', () => { for (const [b, c] of [[btnViento, vientoEC], [btnWRF, vientoWRF]]) { const on = map.hasLayer(c); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } });
   geoZonas.then(fs => { if (fs) { tr.ponerZonas(fs); vientoEC.ponerMascara(fs); vientoWRF.ponerMascara(fs); } });   // el viento se muestra solo en las zonas III a VI
-  const CAPAS = [['Zonas III a VI (Cuadro "F")', zonas], ['Regiones de O\'Higgins a Aysén', regiones], ['Celdas sobre umbral (modelo elegido)', tr.capas.celdas], ['Probabilidad (zonas o puntos del ensamble)', tr.capas.zona], ['MONAN 3 km: campos y ficha por punto', tr.capas.monan], ['Trombas observadas (catálogo)', tr.capas.obs, false], ['Viento ECMWF 9 km (MeteoIA)', vientoEC, false], ['Viento WRF propio 3–12 km', vientoWRF, false]];
+  const CAPAS = [['Zonas III a VI (Cuadro "F")', zonas], ['Regiones de Valparaíso a Aysén', regiones], ['Celdas sobre umbral (modelo elegido)', tr.capas.celdas], ['Probabilidad (zonas o puntos del ensamble)', tr.capas.zona], ['MONAN 3 km: campos y ficha por punto', tr.capas.monan], ['Trombas observadas (catálogo)', tr.capas.obs, false], ['Viento ECMWF 9 km (MeteoIA)', vientoEC, false], ['Viento WRF propio 3–12 km', vientoWRF, false]];
   const pop = document.getElementById('capasPop');
   pop.innerHTML = '<div class="t">Capas</div>' + CAPAS.map(([n, , on], i) => `<label><input type="checkbox" data-i="${i}"${on === false ? '' : ' checked'}> ${escH(n)}</label>`).join('') +
     '<div class="t" style="margin-top:8px">Mapa base</div><label><input type="radio" name="base" value="sat" checked> Imagen satelital</label><label><input type="radio" name="base" value="oc"> Océano (claro)</label>';

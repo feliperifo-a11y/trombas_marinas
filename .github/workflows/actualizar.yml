@@ -116,7 +116,7 @@ jobs:
           cp index.html CNAME _site/
           cp -r assets _site/
           # El pronóstico de riesgo (riesgo/) ya no se publica aquí: solo existe en el portal con clave (Cloudflare)
-          cp data/geo/metarea.json data/geo/tierra_III_VI.json _site/data/geo/
+          cp data/geo/metarea.json data/geo/tierra_III_VI.json data/geo/regiones.json _site/data/geo/
           for f in trombas.json trombas_prob.json trombas_ecmwf.json trombas_prob_ecmwf.json trombas_avisos.json trombas_monan.json monan_campos.json monan_indices.json trombas_eventos.json ivt.json ivt.bin ivt_extra.bin ivt_hist.json ivt_hist.bin fuego.json; do [ -f data/$f ] && cp data/$f _site/data/ || true; done
 
       - uses: actions/upload-pages-artifact@v3
