@@ -160,3 +160,4 @@ span.tr-alto,span.tr-bajo{padding:0 4px;border-radius:3px;color:var(--ink)}
 /* Regiones administrativas (Valparaíso a Aysén) en el mapa de trombas */
 .regLbl{background:none;border:0}
 .regLbl span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:600 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:#ffd98a;text-shadow:0 0 3px #000,0 0 6px #000;letter-spacing:.02em}
+.sinNombres .regLbl{display:none}

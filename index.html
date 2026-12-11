@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/ios-180.png">
 <link rel="stylesheet" href="assets/leaflet.css">
 <link rel="stylesheet" href="assets/sitio.css">
-<link rel="stylesheet" href="assets/trombas.css?v=20261211a">
+<link rel="stylesheet" href="assets/trombas.css?v=20261211b">
 <link rel="stylesheet" href="assets/fuego.css?v=20261204b">
 </head>
 <body>
@@ -227,7 +227,7 @@
 
   // Regiones administrativas de Valparaíso a Aysén (límites oficiales simplificados a ~500 m), como referencia en tierra.
   // Van en su propio panel bajo los marcadores y no reciben clics, para no tapar las celdas ni la ficha por punto.
-  map.createPane('regiones').style.zIndex = 390;
+  map.createPane('regiones').style.zIndex = 405;   // sobre el relleno de probabilidad (400), bajo marcadores y popups
   map.getPane('regiones').style.pointerEvents = 'none';
   const regiones = L.layerGroup().addTo(map);
   fetch('data/geo/regiones.json?v=20261211b').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(g => {
@@ -236,6 +236,9 @@
     for (const f of g.features) L.marker(f.properties.etiqueta, { pane: 'regiones', interactive: false,
       icon: L.divIcon({ className: 'regLbl', html: `<span>${escH(f.properties.nombre)}</span>`, iconSize: null }) }).addTo(regiones);
   }).catch(() => {});
+  // Con el mapa muy alejado los nombres se amontonan: se ocultan bajo zoom 4,75 y quedan solo los límites
+  const nombresRegiones = () => map.getPane('regiones').classList.toggle('sinNombres', map.getZoom() < 4.75);
+  map.on('zoomend', nombresRegiones); map.whenReady(nombresRegiones);
 
   const tr = crearTrombas(L, map, { escH, contenedor: document.getElementById('lado'), resumen: document.getElementById('resumen'), alCambiar: () => {} });
 
