@@ -40,12 +40,12 @@ const SITES_DEFAULT = [
 ];
 const THR_DEFAULT = {
   gust:{A:50,R:70,on:true}, wind:{A:40,R:60,on:true}, pp:{A:10,R:25,on:true},
-  tmax:{A:32,R:36,on:true}, tmin:{A:2,R:0,on:true}, storm:{on:true}
+  tmax:{A:32,R:36,on:true}, tmin:{A:2,R:0,on:true}, tap:{A:41,R:46,on:true}, uv:{A:8,R:11,on:false}, storm:{on:true}
 };
 const THR_LABEL = {
   gust:["Ráfaga máxima","km/h","≥"], wind:["Viento medio máximo","km/h","≥"],
   pp:["Precipitación diaria (mediana)","mm","≥"], tmax:["Temperatura máxima","°C","≥"],
-  tmin:["Temperatura mínima (helada)","°C","≤"]
+  tmin:["Temperatura mínima (helada)","°C","≤"], tap:["Sensación térmica máxima","°C","≥"], uv:["Índice UV máximo","","≥"]
 };
 const RISK_TXT = ["Bajo","Moderado","Alto"];
 const RISK_RGB = [[30,158,87],[232,180,0],[211,58,44]];
@@ -103,15 +103,16 @@ function fmtMM(v){if(v==null)return"–";if(v<1)return v===0?"0":String(v.toFixe
 function txtT(c){return c.tmin==null?"–":`${c.tmin} a ${c.tmax} °C`}
 function txtW(c){return c.wlo==null?"–":(c.wlo===c.whi?`${c.wlo} km/h`:`${c.wlo}-${c.whi} km/h`)}
 function txtP(c){if(c.phi==null)return"–";if(c.phi<0.1)return"0 mm";return (c.plo<0.1?"0":fmtMM(c.plo))+"-"+fmtMM(c.phi)+" mm"}
+function txtSU(c){const a=[];if(c.tap!=null)a.push(`ST ${c.tap} °C`);if(c.uv!=null)a.push(`UV ${c.uv}`);return a.join(" · ")}
 function txtIso(c){if(c.isoLo==null)return"";return c.isoLo===c.isoHi?`ISO 0°: ${c.isoLo} m`:`ISO 0°: ${c.isoLo}-${c.isoHi} m`}
 
 /* ===================== Riesgo ===================== */
 /* Umbral de una variable para una ubicación: el propio de la ciudad si existe; si no, el general.
    Compatibilidad: emisiones antiguas guardaban solo la ráfaga propia en rA/rR. */
-const VARS_U=["gust","wind","pp","tmax","tmin"];
+const VARS_U=["gust","wind","pp","tmax","tmin","tap","uv"];
 const okv=v=>v!=null&&v!==""&&!isNaN(+v);
 function umbral(s,k,thr){
-  const g=(thr||S.thr)[k];let o=s&&s.u&&s.u[k];
+  const g=(thr||S.thr)[k]||THR_DEFAULT[k];let o=s&&s.u&&s.u[k];
   if(!o&&k==="gust"&&s&&okv(s.rA))o={A:s.rA,R:s.rR};
   const A=o&&okv(o.A)?+o.A:g.A, R=o&&okv(o.R)?+o.R:g.R;
   return {A,R,propio:!!(o&&(okv(o.A)||okv(o.R)))};
@@ -122,7 +123,7 @@ function textoUmbralesPropios(s,thr){
 }
 function gustThr(s){const u=umbral(s,"gust");return[u.A,u.R]}
 function riskOf(c,s){
-  const T=S.thr, why=[]; let lv=0;
+  const T=Object.assign(clone(THR_DEFAULT),S.thr), why=[]; let lv=0;
   const up=(l,txt)=>{if(l>0)why.push({l,txt});if(l>lv)lv=l};
   const G=umbral(s,"gust"),W=umbral(s,"wind"),P=umbral(s,"pp"),X=umbral(s,"tmax"),N=umbral(s,"tmin");
   if(T.gust.on&&c.whi!=null) up(c.whi>=G.R?2:c.whi>=G.A?1:0,`Ráfagas ${c.whi} km/h`);
@@ -130,6 +131,9 @@ function riskOf(c,s){
   if(T.pp.on&&c.pmed!=null) up(c.pmed>=P.R?2:c.pmed>=P.A?1:0,`Lluvia ${fmtMM(c.pmed)} mm`);
   if(T.tmax.on&&c.tmax!=null) up(c.tmax>=X.R?2:c.tmax>=X.A?1:0,`Calor ${c.tmax} °C`);
   if(T.tmin.on&&c.tmin!=null) up(c.tmin<=N.R?2:c.tmin<=N.A?1:0,`Frío ${c.tmin} °C`);
+  const SA=umbral(s,"tap",T),UV=umbral(s,"uv",T);
+  if(T.tap.on&&c.tap!=null) up(c.tap>=SA.R?2:c.tap>=SA.A?1:0,`Sensación térmica ${c.tap} °C`);
+  if(T.uv.on&&c.uv!=null) up(c.uv>=UV.R?2:c.uv>=UV.A?1:0,`UV ${c.uv}`);
   if(T.storm.on&&c.code>=95) up(1,"Tormenta eléctrica");
   why.sort((a,b)=>b.l-a.l);
   return {lv,why:why.map(w=>w.txt)};
@@ -230,7 +234,7 @@ function renderPlan(){
         if(!c||(c.tmax==null&&!c.edited)){h+=`<td><div class="na">Sin datos</div></td>`;return}
         h+=`<td><div class="cell r${c.risk}${EDITABLE?" ed-ok":""}" data-s="${s.id}" data-d="${d}">
           <div class="ic">${iconSVG(iconKind(c.code),isWindy(c,s))}</div>
-          <div class="v"><div class="t">${txtT(c)}</div><div>${txtW(c)}</div><div>${txtP(c)}${c.pprob!=null&&c.phi>=0.1?` · ${c.pprob}%`:""}</div>
+          <div class="v"><div class="t">${txtT(c)}</div><div>${txtW(c)}</div><div>${txtP(c)}${c.pprob!=null&&c.phi>=0.1?` · ${c.pprob}%`:""}</div>${txtSU(c)?`<div class="su">${txtSU(c)}</div>`:""}
           ${s.iso&&c.isoLo!=null?`<div class="iso">${txtIso(c)}</div>`:""}
           ${c.why&&c.why.length?`<div class="why">${esc(c.why.join(" · "))}</div>`:""}</div>
           ${EDITABLE&&c.edited?'<span class="ed">editado</span>':""}</div></td>`;
@@ -349,10 +353,12 @@ function critText(){
   if(T.pp.on)parts.push(`precipitación >= ${T.pp.A} / ${T.pp.R} mm/día`);
   if(T.tmax.on)parts.push(`Tmáx >= ${T.tmax.A} / ${T.tmax.R} °C`);
   if(T.tmin.on)parts.push(`Tmín <= ${T.tmin.A} / ${T.tmin.R} °C`);
+  if(T.tap&&T.tap.on)parts.push(`sensación térmica >= ${T.tap.A} / ${T.tap.R} °C`);
+  if(T.uv&&T.uv.on)parts.push(`índice UV >= ${T.uv.A} / ${T.uv.R}`);
   if(T.storm.on)parts.push("tormenta eléctrica = moderado");
   const ex=activeSites().filter(s=>umbralesPropios(s).length).map(s=>`${s.nombre}: ${textoUmbralesPropios(s).replace(/≥/g,">=").replace(/≤/g,"<=")}`);
   return parts.join(" · ")+(ex.length?". Umbrales propios: "+ex.join("; ")+".":".")+
-    " Temperatura y viento: mediana de los modelos. Precipitación: rango mínimo-máximo entre modelos. Viento: medio máximo - ráfaga máxima. ISO 0°: altura mínima-máxima del día de la isoterma 0 °C (GFS).";
+    " Temperatura y viento: mediana de los modelos. Precipitación: rango mínimo-máximo entre modelos. Viento: medio máximo - ráfaga máxima. ISO 0°: altura mínima-máxima del día de la isoterma 0 °C (GFS). ST: sensación térmica máxima (mediana de los modelos). UV: índice UV máximo (escala OMS).";
 }
 
 /* ===================== PDF ===================== */
@@ -432,6 +438,7 @@ async function makePdf(){
         put(txtT(c).replace(" a ","-"),7.8,true,[25,25,25]);
         ty+=8.5;put(txtW(c),7.2,false,[25,25,25]);
         ty+=8.5;put(txtP(c),7.2,false,[25,25,25]);
+        if(c.tap!=null||c.uv!=null){ty+=8.5;put(txtSU(c),6.6,false,[70,70,70])}
         if(s.iso&&c.isoLo!=null){ty+=8.5;put(w<110?txtIso(c).replace("ISO 0°: ","0°C: "):txtIso(c),6.6,false,[70,70,70])}
         if(c.risk>0&&c.why&&c.why.length){ty+=8.5;put(c.why[0],6.2,false,c.risk===2?[150,30,0]:[120,85,0])}
       },
@@ -456,7 +463,7 @@ function makeXls(){
   activeSites().forEach(s=>DATES.forEach(d=>{const c=CELLS[s.id][d];if(!c)return;rows.push({
     "Mall Plaza":s.nombre,"Ciudad / región":s.ref,"País":PAIS[s.pais],"Fecha":d,"Día":dayLabel(d,true),
     "Tmín °C":c.tmin,"Tmáx °C":c.tmax,"Viento medio máx km/h":c.wlo,"Ráfaga máx km/h":c.whi,
-    "Precip mín mm":c.plo,"Precip máx mm":c.phi,"Precip mediana mm":c.pmed,"Prob. precip %":c.pprob,
+    "Precip mín mm":c.plo,"Precip máx mm":c.phi,"Precip mediana mm":c.pmed,"Prob. precip %":c.pprob,"Sensación térmica máx °C":c.tap,"Índice UV máx":c.uv,
     "ISO 0° mín m":s.iso?c.isoLo:null,"ISO 0° máx m":s.iso?c.isoHi:null,"Código WMO":c.code,
     "Riesgo":RISK_TXT[c.risk],"Motivo":(c.why||[]).join("; ")})}));
   const ws=XLSX.utils.aoa_to_sheet([[S.pdf.title||PDF_TITLE_DEF],[`Emisión: ${longDate(EMI.fecha)}, ${EMI.hora} Hrs (Chile)`],[`Elaborado por: ${autorTxt()}`],[]]);
@@ -518,6 +525,7 @@ async function makeDocx(){
         if(!c||c.tmax==null)return new TableCell({width:{size:DAYW,type:WidthType.DXA},children:[new Paragraph({children:[T("Sin datos",{size:14,color:"777777"})]})]});
         const im=icons[iconKind(c.code)+(isWindy(c,s)?1:0)];
         const lines=[T(txtT(c).replace(" a ","-"),{bold:true,size:15}),T(txtW(c),{break:1,size:14}),T(txtP(c),{break:1,size:14})];
+        if(txtSU(c))lines.push(T(txtSU(c),{break:1,size:12,color:"464646"}));
         if(s.iso&&c.isoLo!=null)lines.push(T(txtIso(c),{break:1,size:12,color:"464646"}));
         if(c.risk>0&&c.why&&c.why.length)lines.push(T(c.why[0],{break:1,size:12,color:c.risk===2?"961E00":"785500"}));
         return new TableCell({width:{size:DAYW,type:WidthType.DXA},shading:{type:ShadingType.CLEAR,fill:tint(RISK_RGB[c.risk]),color:"auto"},verticalAlign:VerticalAlign.CENTER,
