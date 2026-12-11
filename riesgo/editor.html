@@ -224,7 +224,7 @@ EDITABLE=true;
 const LS="riesgo_editor_v1", LSPUB="riesgo_pub_v1";
 const MODELS=[{key:"best",label:"Best match",param:null},{key:"ecmwf",label:"ECMWF IFS",param:"ecmwf_ifs025"},{key:"gfs",label:"NCEP GFS",param:"gfs_seamless"},{key:"icon",label:"DWD ICON",param:"icon_seamless"}];
 const ENS=["ecmwf","gfs","icon"];
-const DAILY="weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max";
+const DAILY="weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max,apparent_temperature_max,uv_index_max";
 const HOURLY="temperature_2m,wind_speed_10m,wind_gusts_10m,precipitation,freezing_level_height";
 const MAXD=7, MAXRANGE=16;
 let DATA={}, DATES_ALL=[], DAYOFF={}, LOADED_AT=null, MODEL_OK={}, FETCHED_SITES=[], chT=null, chW=null;
@@ -322,13 +322,14 @@ function computeCell(i,date){
   const ens=ENS.filter(k=>MODEL_OK[k]===true),src=ens.length?ens:["best"],g=v=>src.map(k=>dayVal(k,i,v,date));
   const c={tmin:med(g("temperature_2m_min")),tmax:med(g("temperature_2m_max")),wlo:med(g("wind_speed_10m_max")),whi:med(g("wind_gusts_10m_max")),
     plo:mn(g("precipitation_sum")),phi:mx(g("precipitation_sum")),pmed:med(g("precipitation_sum")),
-    pprob:dayVal("best",i,"precipitation_probability_max",date),code:dayVal("best",i,"weather_code",date),
+    pprob:dayVal("best",i,"precipitation_probability_max",date),tap:med(g("apparent_temperature_max")),
+    uv:dayVal("best",i,"uv_index_max",date)??med(g("uv_index_max")),code:dayVal("best",i,"weather_code",date),
     nModels:src.filter(k=>dayVal(k,i,"temperature_2m_max",date)!=null).length};
   if(c.code==null)c.code=med(g("weather_code"));
   let iso=hourRange("gfs",i,"freezing_level_height",date);if(iso[0]==null)iso=hourRange("best",i,"freezing_level_height",date);
   c.isoLo=iso[0]==null?null:Math.round(iso[0]/100)*100;c.isoHi=iso[1]==null?null:Math.round(iso[1]/100)*100;
   const r=v=>v==null?null:Math.round(v);
-  c.tmin=r(c.tmin);c.tmax=r(c.tmax);c.wlo=r(c.wlo);c.whi=r(c.whi);
+  c.tmin=r(c.tmin);c.tmax=r(c.tmax);c.tap=r(c.tap);c.uv=r(c.uv);c.wlo=r(c.wlo);c.whi=r(c.whi);
   ["plo","phi","pmed"].forEach(k=>{if(c[k]!=null)c[k]=+c[k].toFixed(1)});
   if(c.whi!=null&&c.wlo!=null&&c.whi<c.wlo)c.whi=c.wlo;
   return c;
@@ -373,10 +374,10 @@ function renderDetail(){
       ds("Umbral ráfaga moderado",H.time.map(()=>gustThr(s)[0]),"#e8b400",{type:"line",borderWidth:1,borderDash:[2,2]})]},
       options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{title:{display:true,text:"Viento y ráfagas a 10 m"}},scales:{x:{ticks:{maxTicksLimit:10}},y:{beginAtZero:true,title:{display:true,text:"km/h"}}}}});
   }
-  const vars=[["temperature_2m_min","Tmín °C"],["temperature_2m_max","Tmáx °C"],["wind_speed_10m_max","Viento máx km/h"],["wind_gusts_10m_max","Ráfaga máx km/h"],["precipitation_sum","Precip. mm"]];
+  const vars=[["temperature_2m_min","Tmín °C"],["temperature_2m_max","Tmáx °C"],["wind_speed_10m_max","Viento máx km/h"],["wind_gusts_10m_max","Ráfaga máx km/h"],["precipitation_sum","Precip. mm"],["apparent_temperature_max","Sensación térmica máx °C"],["uv_index_max","Índice UV máx"]];
   let h=`<table class="grid"><thead><tr><th>Día</th><th>Variable</th>${MODELS.map(m=>`<th>${m.label}</th>`).join("")}<th>Planilla</th></tr></thead><tbody>`;
   DATES.forEach(d=>{const c=CELLS[sid][d];vars.forEach(([v,l],k)=>{
-    const pv={temperature_2m_min:c.tmin,temperature_2m_max:c.tmax,wind_speed_10m_max:c.wlo,wind_gusts_10m_max:c.whi,precipitation_sum:txtP(c)}[v];
+    const pv={temperature_2m_min:c.tmin,temperature_2m_max:c.tmax,wind_speed_10m_max:c.wlo,wind_gusts_10m_max:c.whi,precipitation_sum:txtP(c),apparent_temperature_max:c.tap,uv_index_max:c.uv}[v];
     h+=`<tr>${k===0?`<td rowspan="${vars.length}"><b>${dayLabel(d,true)}</b><br><i class="dot" style="background:${RISK_HEX[c.risk]}"></i>${RISK_TXT[c.risk]}</td>`:""}<td class="l">${l}</td>${MODELS.map(m=>{const x=dayVal(m.key,i,v,d);return`<td>${x==null?"–":(+x).toFixed(v==="precipitation_sum"?1:0)}</td>`}).join("")}<td><b>${pv??"–"}</b></td></tr>`})});
   $("modelTable").innerHTML=h+"</tbody></table>";
 }
@@ -488,7 +489,7 @@ async function emitir(){
   const log=$("pubLog");
   try{
     const now=new Date(), id=now.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
-    const keep=["tmin","tmax","wlo","whi","plo","phi","pmed","pprob","code","isoLo","isoHi","risk","why"];
+    const keep=["tmin","tmax","wlo","whi","plo","phi","pmed","pprob","tap","uv","code","isoLo","isoHi","risk","why"];
     const cells={};A.forEach(s=>{cells[s.id]={};DATES.forEach(d=>{const x=CELLS[s.id][d];cells[s.id][d]=Object.fromEntries(keep.map(k=>[k,x[k]]))})});
     const snap={v:1,id,emitido:now.toISOString(),por:c.name,emision:{fecha:$("fEmiDate").value,hora:$("fEmiTime").value||"20:00"},
       pdf:clone(S.pdf),thr:clone(S.thr),dates:DATES.slice(),sites:clone(A),cells};
