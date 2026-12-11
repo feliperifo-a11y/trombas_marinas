@@ -156,3 +156,7 @@ span.tr-alto,span.tr-bajo{padding:0 4px;border-radius:3px;color:var(--ink)}
 .wrf-bahia b{position:absolute;left:18px;top:-2px;white-space:nowrap;font:700 11.5px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;cursor:pointer}.wrf-bahia b span{font-weight:500;color:#dfeaf5}
 .wrf-ficha-b{width:330px}.wrf-sit{color:#9fb3c8;font-size:12px}.wrf-tabla{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 6px}.wrf-tabla th{text-align:left;vertical-align:top;padding:4px 8px 4px 0;white-space:nowrap;text-transform:capitalize;color:#c9d9ea}.wrf-tabla td{padding:4px 0;border-top:1px solid #22405f;line-height:1.4}.wrf-tabla tr:first-child td{border-top:0}
 .wm-lista{margin:4px 0 8px;padding-left:18px;font-size:13px;line-height:1.5}.wm-lista li{margin:3px 0}.wrf-campos{flex-wrap:wrap}.wrf-campos button{flex:1 1 30%;font-size:11px}
+
+/* Regiones administrativas (O'Higgins a Aysén) en el mapa de trombas */
+.regLbl{background:none;border:0}
+.regLbl span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:600 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:#ffd98a;text-shadow:0 0 3px #000,0 0 6px #000;letter-spacing:.02em}
