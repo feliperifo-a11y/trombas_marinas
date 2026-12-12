@@ -208,7 +208,7 @@ span.tr-alto,span.tr-bajo{padding:0 4px;border-radius:3px;color:var(--ink)}
 .ivt-pt.on span{background:var(--ra);color:#04202a;font-weight:700}
 .ivt-pt:focus-visible{outline:2px solid var(--ra);outline-offset:-2px;border-radius:8px}
 #mapaRA .leaflet-bottom{bottom:108px}
-#mapaRA .leaflet-control-attribution{font-size:9.5px;line-height:1.3;max-width:min(60vw,420px);background:rgba(6,16,30,.55);color:#9fb3c8;border-radius:6px 0 0 6px}#mapaRA .leaflet-control-attribution a{color:#c9d9ea}
+#mapaRA .leaflet-control-attribution{font-size:9.5px;line-height:1.4;white-space:nowrap;max-width:min(60vw,420px);overflow:hidden;text-overflow:ellipsis;background:rgba(6,16,30,.55);color:#9fb3c8;border-radius:6px 0 0 6px}#mapaRA .leaflet-control-attribution a{color:#c9d9ea}
 #mapaRA .leaflet-control-scale-line{background:rgba(6,16,30,.55);color:#c9d9ea;border-color:#c9d9ea}
 #mapaRA .zLbl span{font-size:12px;font-weight:700;opacity:.7}
 .ivt-flecha2 svg{filter:drop-shadow(0 0 2px rgba(0,0,0,.55))}
@@ -233,3 +233,7 @@ span.tr-alto,span.tr-bajo{padding:0 4px;border-radius:3px;color:var(--ink)}
   #mapaRA .leaflet-bottom{bottom:104px}
   .mapCard.ec-ficha .ivt-ley,.mapCard.ec-ficha .ivt-linea{display:none}
 }
+.ivt-ciu.izq b{left:auto;right:17px;flex-direction:row-reverse}
+/* MIA (se carga desde MeteoIA) más pequeña y sin globo de saludo mientras se ve el mapa de ríos atmosféricos */
+.pestana-ra #mia .mia-btn{width:56px;height:72px}
+.pestana-ra #mia .mia-globo{display:none!important}

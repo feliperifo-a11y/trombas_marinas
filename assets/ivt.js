@@ -202,7 +202,7 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
     ctx.putImageData(img, 0, 0);
     if (overlay) grupo.removeLayer(overlay);
     overlay = L.imageOverlay(cv.toDataURL('image/png'), [[latS, lonW], [latN, lonE]], { pane: 'ivtPane', opacity: 0.88, interactive: true, className: 'ivt-campo', bubblingMouseEvents: false,
-      attribution: 'Ríos atmosféricos: NOAA GFS' }).on('click', consultar).addTo(grupo);
+      attribution: 'GFS: NOAA' }).on('click', consultar).addTo(grupo);
     pintarFlechas();
   }
   function pintarFlechas() {
@@ -272,11 +272,13 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
       const [nombre, la, lo] = IVT_CIUDADES[k], col = e ? IVT_CAT[e.cat].col : null;
       const txt = e ? `${nomCat(e.cat)} · máx. ${Math.round(e.max)} kg m⁻¹ s⁻¹ · desde ${fecha(Math.max(e.ini, tPron()))}` : 'Sin condiciones de río atmosférico';
       // Caja aproximada de la etiqueta en pantalla; si choca con otra ya puesta, queda solo el punto (el nombre sigue en el título)
-      const pt = map.latLngToContainerPoint([la, lo]), ancho = nombre.length * 6.6 + (e && e.cat ? 26 : 14);
-      const caja2 = [pt.x + 10, pt.y - 9, pt.x + 10 + ancho, pt.y + 9];
+      // Si la etiqueta no cabe a la derecha (borde del mapa o botones de arriba), va a la izquierda del punto, sobre el mar
+      const pt = map.latLngToContainerPoint([la, lo]), ancho = nombre.length * 6.6 + (e && e.cat ? 26 : 14), tm = map.getSize();
+      const limite = pt.y < 150 ? tm.x - 70 : tm.x - 6, izq = pt.x + 12 + ancho > limite;
+      const caja2 = izq ? [pt.x - 12 - ancho, pt.y - 9, pt.x - 8, pt.y + 9] : [pt.x + 10, pt.y - 9, pt.x + 10 + ancho, pt.y + 9];
       const libre = !ocupadas.some(o => caja2[0] < o[2] && caja2[2] > o[0] && caja2[1] < o[3] && caja2[3] > o[1]);
       if (libre) ocupadas.push(caja2);
-      L.marker([la, lo], { pane: 'ivtCiudadPane', title: `${nombre}: ${txt}`, alt: nombre, keyboard: true, icon: L.divIcon({ className: 'ivt-ciu' + (e ? '' : ' sin'), iconSize: [14, 14], iconAnchor: [7, 7],
+      L.marker([la, lo], { pane: 'ivtCiudadPane', title: `${nombre}: ${txt}`, alt: nombre, keyboard: true, icon: L.divIcon({ className: 'ivt-ciu' + (e ? '' : ' sin') + (izq ? ' izq' : ''), iconSize: [14, 14], iconAnchor: [7, 7],
         html: `<i${col ? ` style="--c:${col}"` : ''}></i>` + (libre ? `<b>${escapar(nombre)}${e && e.cat ? `<em style="background:${col}">${e.cat}</em>` : ''}</b>` : '') }) })
         .on('click', () => irCiudad(k)).addTo(ciudadesG);
     }

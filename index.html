@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/ios-180.png">
 <link rel="stylesheet" href="assets/leaflet.css">
 <link rel="stylesheet" href="assets/sitio.css">
-<link rel="stylesheet" href="assets/trombas.css?v=20261212a">
+<link rel="stylesheet" href="assets/trombas.css?v=20261212b">
 <link rel="stylesheet" href="assets/fuego.css?v=20261204b">
 </head>
 <body>
@@ -188,7 +188,7 @@
 <script src="assets/trombas.js?v=20261123g"></script>
 <script src="assets/ecmwf_viento.js?v=20261123g"></script>
 <script src="assets/wrf_viento.js?v=20261207e"></script>
-<script src="assets/ivt.js?v=20261212a"></script>
+<script src="assets/ivt.js?v=20261212b"></script>
 <script src="assets/fuego.js?v=20261204b"></script>
 <script>
 (function () {
@@ -395,7 +395,9 @@
     L.control.zoom({ position: 'bottomright' }).addTo(mapRA);
     L.control.scale({ imperial: false, position: 'bottomright' }).addTo(mapRA);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Imagen © Esri', maxZoom: 17, maxNativeZoom: 13 }).addTo(mapRA);
-    const enc = innerWidth <= 760 ? { paddingTopLeft: [8, 8], paddingBottomRight: [60, 8] } : { paddingTopLeft: [330, 16], paddingBottomRight: [64, 16] };
+    mapRA.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    // En el celular la costa queda hacia el centro, para que los nombres de las ciudades tengan espacio a la derecha
+    const enc = innerWidth <= 760 ? { paddingTopLeft: [8, 56], paddingBottomRight: [120, 120] } : { paddingTopLeft: [16, 56], paddingBottomRight: [150, 130] };
     const encuadrarRA = () => mapRA.fitBounds(VISTA_RA, { ...enc, animate: false });
     encuadrarRA();
     const zonasRA = L.layerGroup().addTo(mapRA);
@@ -471,6 +473,7 @@
     wm: ['WRF MIA', 'Modelo regional propio: viento, nubosidad y bahías a 48 h · zonas III a VI'] };
   function abrirPestana(k, foco) {
     for (const [n, [t, v]] of Object.entries(tabs)) { const on = n === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; t.classList.toggle('on', on); v.hidden = !on; }
+    document.body.classList.toggle('pestana-ra', k === 'ra');      // MIA más pequeña y sin globo sobre el mapa de ríos
     if (k === 'ra') { if (!mapRA) iniciarRA(); else mapRA.invalidateSize(); }
     else if (k === 'fh') { if (!mapFH) iniciarFH(); else mapFH.invalidateSize(); }
     else if (k === 'wm') { if (!mapWM) iniciarWM(); else mapWM.invalidateSize(); }
