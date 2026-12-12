@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/ios-180.png">
 <link rel="stylesheet" href="assets/leaflet.css">
 <link rel="stylesheet" href="assets/sitio.css">
-<link rel="stylesheet" href="assets/trombas.css?v=20261211b">
+<link rel="stylesheet" href="assets/trombas.css?v=20261212a">
 <link rel="stylesheet" href="assets/fuego.css?v=20261204b">
 </head>
 <body>
@@ -188,7 +188,7 @@
 <script src="assets/trombas.js?v=20261123g"></script>
 <script src="assets/ecmwf_viento.js?v=20261123g"></script>
 <script src="assets/wrf_viento.js?v=20261207e"></script>
-<script src="assets/ivt.js?v=20261126g"></script>
+<script src="assets/ivt.js?v=20261212a"></script>
 <script src="assets/fuego.js?v=20261204b"></script>
 <script>
 (function () {
@@ -404,7 +404,7 @@
     geoZonas.then(fs => {
       if (!fs) return;
       for (const f of fs) {
-        const g = L.geoJSON(f, { interactive: false, style: { color: '#ffffff', weight: 1.2, opacity: 0.7, fill: false, dashArray: '5 5' } }).addTo(zonasRA);
+        const g = L.geoJSON(f, { interactive: false, style: { color: '#ffffff', weight: 1, opacity: 0.4, fill: false, dashArray: '3 5' } }).addTo(zonasRA);
         const c = g.getBounds().getCenter();
         L.marker([c.lat, c.lng], { interactive: false, icon: L.divIcon({ className: 'zLbl', html: `<span>${escH(f.properties.id)}</span>`, iconSize: null }) }).addTo(zonasRA);
       }

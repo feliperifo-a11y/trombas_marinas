@@ -5,13 +5,14 @@
 // Escala de Ralph: categoría según el IVT máximo del evento (250, 500, 750, 1000 y 1250 kg m⁻¹ s⁻¹) y su duración con
 // IVT ≥ 250: baja una categoría si dura menos de 24 h y sube una si dura más de 48 h. Aquí se usa el IVT cada 3 h del GFS
 // (no el promedio de 3 h del artículo) y la duración se corta al final del pronóstico (144 h).
-const IVT_COLORES = [[100, 'rgba(160,200,230,0)'], [150, 'rgba(160,200,230,.35)'], [249, 'rgba(120,180,230,.6)'], [250, '#ffd400'], [400, '#ff9800'],
-  [500, '#ff5a00'], [650, '#e3001b'], [750, '#b0003a'], [1000, '#7a0f7a'], [1250, '#3b0a6b']];
+// Rampa continua: el fondo húmedo del Pacífico se ve en azul y el río atmosférico resalta de cian a rojo; el umbral de 250 se marca con una línea
+const IVT_COLORES = [[60, 'rgba(24,52,150,0)'], [110, 'rgba(30,76,196,.5)'], [175, 'rgba(26,132,232,.78)'], [250, '#16c6d9'], [330, '#2fdf8c'],
+  [420, '#b6ea38'], [520, '#ffd81f'], [640, '#ff9b1a'], [800, '#ff4d2a'], [1000, '#e0195c'], [1250, '#8f23b8']];
 const IVT_CAT = [
   { n: 0, nom: 'Bajo categoría 1', col: '#7fa7c9' }, { n: 1, nom: 'Débil', col: '#ffd400' }, { n: 2, nom: 'Moderado', col: '#ff9800' },
   { n: 3, nom: 'Fuerte', col: '#e3001b' }, { n: 4, nom: 'Extremo', col: '#9c1aa3' }, { n: 5, nom: 'Excepcional', col: '#3b0a6b' }];
-const IWV_COLORES = [[8, 'rgba(120,170,215,0)'], [12, 'rgba(120,170,215,.35)'], [20, '#4fa3d8'], [30, '#3cc68a'], [40, '#ffd400'], [50, '#ff7a00'], [60, '#d7191c']];
-const PP_COLORES = [[1, 'rgba(150,200,240,0)'], [2, 'rgba(150,200,240,.55)'], [10, '#4fa3d8'], [25, '#3cc68a'], [50, '#ffd400'], [100, '#ff7a00'], [200, '#d7191c'], [400, '#7a0f7a']];
+const IWV_COLORES = [[6, 'rgba(24,52,150,0)'], [12, 'rgba(30,76,196,.5)'], [20, 'rgba(26,132,232,.8)'], [28, '#16c6d9'], [36, '#2fdf8c'], [44, '#ffd81f'], [52, '#ff9b1a'], [60, '#ff4d2a'], [70, '#e0195c']];
+const PP_COLORES = [[1, 'rgba(30,76,196,0)'], [2, 'rgba(30,96,210,.5)'], [10, 'rgba(26,132,232,.85)'], [25, '#16c6d9'], [50, '#2fdf8c'], [100, '#ffd81f'], [200, '#ff7a1a'], [400, '#e0195c']];
 const FLUJO_COLORES = [[20, 'rgba(120,170,215,0)'], [40, 'rgba(120,170,215,.45)'], [80, '#4fa3d8'], [120, '#3cc68a'], [160, '#ffd400'], [220, '#ff7a00'], [300, '#d7191c'], [400, '#7a0f7a']];
 const IVT_SOLO = IVT_COLORES;
 function ivtRgba(v, T) {
@@ -20,7 +21,6 @@ function ivtRgba(v, T) {
   const par = x => x.startsWith('#') ? [1, 3, 5].map(k => parseInt(x.substr(k, 2), 16)).concat(1) : x.match(/[\d.]+/g).map(Number);
   let i = 1; while (i < T.length - 1 && v > T[i][0]) i++;
   const [v0, a] = T[i - 1], [v1, b] = T[i];
-  if (v0 === 249 && T === IVT_SOLO) return par(b);              // corte nítido en 250 (inicio de condiciones de río atmosférico)
   const f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0))), A = par(a), B = par(b);
   return A.map((x, k) => x * (1 - f) + B[k] * f);
 }
@@ -47,11 +47,11 @@ const IVT_CIUDADES = [['Arica', -18.48, -70.32], ['Iquique', -20.21, -70.15], ['
   ['Talcahuano', -36.72, -73.12], ['Lebu', -37.61, -73.65], ['Corral', -39.89, -73.43], ['Puerto Montt', -41.47, -72.94],
   ['Castro', -42.48, -73.76], ['Puerto Aysén', -45.4, -72.7], ['Puerto Natales', -51.73, -72.5], ['Punta Arenas', -53.16, -70.91], ['Puerto Williams', -54.93, -67.61]];
 const IVT_CAMPOS = {
-  ivt: { nom: 'IVT', tabla: IVT_COLORES, min: 150, max: 1400, marcas: ['150', '250', '500', '750', '1000', '1250+'], unidad: 'kg m⁻¹ s⁻¹',
+  ivt: { nom: 'IVT', tabla: IVT_COLORES, min: 60, max: 1300, marcas: [250, 500, 750, 1000, 1250], umbral: 250, unidad: 'kg m⁻¹ s⁻¹',
     ayuda: 'Transporte integrado de vapor (IVT) en kg m⁻¹ s⁻¹. Desde 250 hay condiciones de río atmosférico.' },
-  iwv: { nom: 'IWV', tabla: IWV_COLORES, min: 12, max: 60, marcas: ['12', '20', '30', '40', '50', '60+'], unidad: 'kg m⁻²',
+  iwv: { nom: 'IWV', tabla: IWV_COLORES, min: 6, max: 70, marcas: [10, 20, 30, 40, 50, 60], unidad: 'kg m⁻²',
     ayuda: 'Agua precipitable (IWV, vapor integrado en la columna) en kg m⁻², equivalente a mm de agua.' },
-  pp: { nom: 'Lluvia 6 días', tabla: PP_COLORES, min: 2, max: 400, marcas: ['2', '10', '25', '50', '100', '200', '400 mm'], unidad: 'mm',
+  pp: { nom: 'Lluvia 6 días', tabla: PP_COLORES, min: 1, max: 400, log: true, marcas: [2, 10, 25, 50, 100, 200, 400], unidad: 'mm',
     ayuda: 'Precipitación acumulada del GFS en toda la corrida (6 días), en mm. No cambia con la fecha elegida.' }
 };
 // opc.lado: si se entrega, el resumen por zona, la tabla de ciudades, el corte vertical y la explicación van ahí (pestaña propia)
@@ -66,18 +66,23 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
   const rendCosta = L.svg({ pane: 'ivtCostaPane' });
   if (!map.getPane('ivtCiudadPane')) map.createPane('ivtCiudadPane').style.zIndex = 640;
   const ciudadesG = L.layerGroup();
-  const panel = document.createElement('section'); panel.className = 'uv-panel ivt-panel'; panel.hidden = true;
+  // Interfaz sobre el mapa: selector de campo arriba, leyenda flotante y línea de tiempo abajo; las opciones van en la columna lateral
+  const panel = document.createElement('section'); panel.className = 'ivt-hud'; panel.hidden = true;
   panel.setAttribute('aria-label', 'Control de ríos atmosféricos');
-  panel.innerHTML = '<div class="uv-cab"><b>Ríos atmosféricos</b><a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener noreferrer">Fuente GFS ↗</a></div>' +
-    '<div class="ivt-campos" role="group" aria-label="Campo del mapa">' + Object.entries(IVT_CAMPOS).map(([k, c]) => `<button type="button" data-campo="${k}">${c.nom}</button>`).join('') + '</div>' +
-    '<p class="uv-estado" role="status">Cargando corrida…</p><div class="uv-tiempo" hidden><label>Fecha del pronóstico (hora de Chile)' +
-    '<select class="ivt-fecha" aria-label="Fecha del pronóstico"></select></label>' +
-    '<div class="uv-botones"><button type="button" class="uv-anterior" aria-label="Fecha anterior">◀</button><button type="button" class="uv-play">Reproducir</button><button type="button" class="uv-siguiente" aria-label="Fecha siguiente">▶</button></div>' +
-    '<input class="uv-slider" type="range" min="0" step="1" value="0" aria-label="Avance de la corrida GFS"></div>' +
-    '<div class="uv-escala ivt-escala"></div><div class="uv-marcas ivt-marcas"></div>' +
-    '<label class="ww3-op"><input type="checkbox" class="ivt-chk-fl" checked> Flechas: hacia dónde va el vapor (IVT ≥ 250; más largas y gruesas = más intenso, punta con el color del IVT)</label>' +
-    '<label class="ww3-op"><input type="checkbox" class="ivt-chk-co" checked> Categoría en la costa (próximos 6 días)</label>' +
-    '<label class="ww3-op"><input type="checkbox" class="ivt-chk-ci" checked> Ciudades con su categoría</label>' +
+  panel.innerHTML = '<div class="ivt-top"><div class="ivt-campos" role="group" aria-label="Campo del mapa">' +
+    Object.entries(IVT_CAMPOS).map(([k, c]) => `<button type="button" data-campo="${k}">${c.nom}</button>`).join('') + '</div></div>' +
+    '<div class="ivt-ley"><div class="ivt-ley-tit"></div><div class="ivt-barra"><div class="ivt-escala"></div><div class="ivt-marcas"></div></div></div>' +
+    '<div class="ivt-linea"><div class="ivt-linea-cab"><p class="uv-estado" role="status">Cargando corrida…</p>' +
+    '<a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener noreferrer">GFS 0,25° ↗</a></div>' +
+    '<div class="ivt-linea-fila" hidden><button type="button" class="uv-anterior" aria-label="Fecha anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+    '<button type="button" class="uv-play" aria-pressed="false" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pausa" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>' +
+    '<button type="button" class="uv-siguiente" aria-label="Fecha siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>' +
+    '<div class="ivt-pista" role="listbox" tabindex="0" aria-label="Fecha del pronóstico (hora de Chile)"></div></div></div>';
+  const opciones = document.createElement('div'); opciones.className = 'ivt-opciones';
+  opciones.innerHTML =
+    '<label class="ivt-op"><input type="checkbox" class="ivt-chk-fl" checked><span>Flechas de transporte</span><small>Hacia dónde va el vapor donde el IVT llega a 250 o más; más largas, más intenso</small></label>' +
+    '<label class="ivt-op"><input type="checkbox" class="ivt-chk-co" checked><span>Categoría en la costa</span><small>Mayor evento de los próximos 6 días en cada celda costera</small></label>' +
+    '<label class="ivt-op"><input type="checkbox" class="ivt-chk-ci" checked><span>Ciudades</span><small>Con la categoría máxima de los próximos 6 días</small></label>' +
     '<div class="ivt-cats">' + IVT_CAT.map(c => `<span><i style="background:${c.col}"></i>${c.n ? c.n + ' ' : ''}${c.nom}</span>`).join('') + '</div>' +
     '<button type="button" class="ivt-btn-escala">Ver la escala de categorías</button>' +
     '<label class="ivt-ciudad">Meteograma de una ciudad<select aria-label="Ciudad para el meteograma"><option value="">Elegir…</option>' +
@@ -93,20 +98,25 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
   contenedor.appendChild(panel);
   const caja = document.createElement('section'); caja.className = 'ivt-corte'; caja.hidden = true; caja.setAttribute('aria-label', 'Corte vertical del flujo de vapor');
   contenedor.appendChild(caja);
-  for (const el of [panel, caja]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
-  // Con columna lateral: la tabla de ciudades, el resumen por zona, el corte (fijo, no en ventana) y la explicación salen del panel del mapa
+  for (const el of [...panel.children, caja]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+  // Con columna lateral: capas, tabla de ciudades, resumen por zona, corte (fijo, no en ventana) y explicación van ahí
   const tablaC = document.createElement('div'); tablaC.className = 'ivt-tabla';
+  const oq = q => opciones.querySelector(q);
   if (lado) {
     const sec = (tit, ...els) => { const h = document.createElement('h3'); h.className = 'ra-h'; h.textContent = tit; lado.append(h, ...els); };
+    const det = oq('details'), zon = oq('.ivt-zonas');
+    oq('.ivt-btn-corte').remove(); oq('.ivt-ciudad').remove();
+    sec('Capas del mapa', opciones);
     sec('Ciudades de la costa · próximos 6 días', tablaC);
-    sec('Por zona (III a VI)', panel.querySelector('.ivt-zonas'));
+    sec('Por zona (III a VI)', zon);
     caja.classList.add('en-linea'); caja.hidden = false;
     sec('Corte vertical en 77° W', caja);
-    const det = panel.querySelector('details'); det.open = false; lado.append(det);
-    panel.querySelector('.ivt-btn-corte').remove();
-    panel.querySelector('.ivt-ciudad').remove();
+    det.open = false; lado.append(det);
+  } else {
+    const d = document.createElement('details'); d.className = 'ivt-capas'; d.innerHTML = '<summary>Capas</summary>'; d.append(opciones);
+    panel.querySelector('.ivt-top').append(d);
   }
-  const $ = q => panel.querySelector(q);
+  const $ = q => panel.querySelector(q) || opciones.querySelector(q) || (lado && lado.querySelector(q));
   // Ventana con la escala de categorías (gráfico propio de Ralph et al., 2019)
   const modal = document.createElement('div'); modal.className = 'ivt-modal'; modal.hidden = true;
   modal.innerHTML = '<div class="ivt-modal-caja" role="dialog" aria-modal="true" aria-label="Escala de categorías de ríos atmosféricos"><button type="button" class="ivt-cerrar" aria-label="Cerrar">✕</button>' +
@@ -115,15 +125,15 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
   const cerrarModal = () => { modal.hidden = true; };
   modal.onclick = ev => { if (ev.target === modal || ev.target.closest('.ivt-cerrar')) cerrarModal(); };
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrarModal(); });
-  panel.querySelector('.ivt-btn-escala').onclick = () => { modal.hidden = false; modal.querySelector('.ivt-cerrar').focus(); };
-  const estado = $('.uv-estado'), selector = $('.ivt-fecha'), slider = $('.uv-slider'), play = $('.uv-play');
-  const q2 = sel => panel.querySelector(sel) || (lado && lado.querySelector(sel));
+  $('.ivt-btn-escala').onclick = () => { modal.hidden = false; modal.querySelector('.ivt-cerrar').focus(); };
+  const estado = $('.uv-estado'), pista = $('.ivt-pista'), play = $('.uv-play');
+  const q2 = $;
   const chkCi = $('.ivt-chk-ci');
-  const chkFl = $('.ivt-chk-fl'), chkCo = $('.ivt-chk-co'), cajaZonas = q2('.ivt-zonas'), selCiudad = $('.ivt-ciudad select') || document.createElement('select'), btnCorte = $('.ivt-btn-corte') || document.createElement('button');
+  const chkFl = $('.ivt-chk-fl'), chkCo = $('.ivt-chk-co'), cajaZonas = $('.ivt-zonas'), selCiudad = $('.ivt-ciudad select') || document.createElement('select'), btnCorte = $('.ivt-btn-corte') || document.createElement('button');
   let idx = null, datos = null, extra = null, hist = null, indice = 0, timer = null, overlay = null, zonas = null, campo = 'ivt';
   try { campo = localStorage.getItem('ivtCampo') || 'ivt'; if (!IVT_CAMPOS[campo]) campo = 'ivt'; } catch (e) { /* sin almacenamiento */ }
   const activo = () => map.hasLayer(grupo);
-  const detener = () => { clearInterval(timer); timer = null; play.textContent = 'Reproducir'; play.setAttribute('aria-pressed', 'false'); };
+  const detener = () => { clearInterval(timer); timer = null; play.classList.remove('on'); play.setAttribute('aria-pressed', 'false'); play.setAttribute('aria-label', 'Reproducir'); };
   const tam = () => idx.nlat * idx.nlon;
   const nc = () => idx.campos.length;
   const kc = clave => idx.campos.findIndex(c => c.clave === clave);
@@ -154,14 +164,18 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
     return w > 0.25 ? s / w : NaN;
   }
   function leyenda() {
-    const c = IVT_CAMPOS[campo], tabla = c.tabla.slice(1);
-    const pos = v => campo === 'pp' ? Math.log(v / c.min) / Math.log(c.max / c.min) : (v - c.min) / (c.max - c.min);
-    $('.ivt-escala').style.background = `linear-gradient(90deg,${tabla.map(([v, col]) => `${col} ${Math.round(Math.max(0, Math.min(1, pos(v))) * 100)}%`).join(',')})`;
+    const c = IVT_CAMPOS[campo];
+    // En la barra los colores van opacos (sobre el mapa se ven con transparencia en los valores bajos)
+    const pos = v => Math.max(0, Math.min(1, c.log ? Math.log(v / c.min) / Math.log(c.max / c.min) : (v - c.min) / (c.max - c.min))) * 100;
+    const opaco = col => { const x = ivtRgba(col[0], c.tabla); return x ? `rgb(${x[0] | 0},${x[1] | 0},${x[2] | 0})` : 'transparent'; };
+    const paradas = c.tabla.slice(1).map(t => `${opaco(t)} ${pos(t[0]).toFixed(1)}%`);
+    $('.ivt-escala').style.background = `linear-gradient(90deg,rgb(24,52,150) 0%,${paradas.join(',')})`;
     $('.ivt-escala').setAttribute('aria-label', `Escala de ${c.nom} en ${c.unidad}`);
-    $('.ivt-marcas').innerHTML = c.marcas.map(m => `<span>${m}</span>`).join('');
+    $('.ivt-escala').setAttribute('role', 'img');
+    $('.ivt-marcas').innerHTML = c.marcas.map((m, k) => `<span style="left:${pos(m).toFixed(1)}%"${m === c.umbral ? ' class="umbral"' : ''}>${String(m)}${k === c.marcas.length - 1 && !c.log ? '+' : ''}</span>`).join('');
+    $('.ivt-ley-tit').innerHTML = `${escapar(c.nom)} <small>${escapar(c.unidad)}</small>${c.umbral ? `<em>línea blanca: ${c.umbral}, condiciones de río atmosférico</em>` : ''}`;
     $('.ivt-ayuda').textContent = c.ayuda + (lado ? ' Toca el mapa o un punto de la costa para ver el meteograma.' : ' Toca el mapa, un punto de la costa o elige una ciudad para ver el meteograma.');
     panel.querySelectorAll('.ivt-campos button').forEach(b => { const on = b.dataset.campo === campo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    $('.uv-cab b').textContent = 'Ríos atmosféricos · ' + c.nom;
   }
   function pintar() {
     // La grilla puede venir de norte a sur o de sur a norte (depende de cómo entregue NOMADS el recorte)
@@ -170,17 +184,24 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
     const merc = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)), yN = merc(latN), yS = merc(latS);
     const W = idx.nlon * 6, H = Math.round(W * (yN - yS) / ((lonE - lonW) * Math.PI / 180));
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), px = img.data, tabla = IVT_CAMPOS[campo].tabla;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), px = img.data, tabla = IVT_CAMPOS[campo].tabla, umbral = IVT_CAMPOS[campo].umbral;
+    const V = new Float32Array(W * H);
     for (let y = 0; y < H; y++) {
       const lat = Math.atan(Math.sinh(yN - (y + 0.5) / H * (yN - yS))) * 180 / Math.PI;
       for (let x = 0; x < W; x++) {
-        const c = ivtRgba(campoEn(lat, lonW + (x + 0.5) / W * (lonE - lonW)), tabla); if (!c) continue;
+        const v = campoEn(lat, lonW + (x + 0.5) / W * (lonE - lonW)); V[y * W + x] = v;
+        const c = ivtRgba(v, tabla); if (!c) continue;
         const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = Math.round(c[3] * 255);
       }
     }
+    // Isolínea del umbral (IVT = 250): borde blanco fino donde el campo cruza el valor, sin dibujar la costa
+    if (umbral) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const n = y * W + x, v = V[n]; if (!(v >= umbral)) continue;
+      if ([V[n - 1], V[n + 1], V[n - W], V[n + W]].some(u => u < umbral)) { const o = n * 4; px[o] = px[o + 1] = px[o + 2] = 255; px[o + 3] = 215; }
+    }
     ctx.putImageData(img, 0, 0);
     if (overlay) grupo.removeLayer(overlay);
-    overlay = L.imageOverlay(cv.toDataURL('image/png'), [[latS, lonW], [latN, lonE]], { pane: 'ivtPane', opacity: 0.8, interactive: true, bubblingMouseEvents: false,
+    overlay = L.imageOverlay(cv.toDataURL('image/png'), [[latS, lonW], [latN, lonE]], { pane: 'ivtPane', opacity: 0.88, interactive: true, className: 'ivt-campo', bubblingMouseEvents: false,
       attribution: 'Ríos atmosféricos: NOAA GFS' }).on('click', consultar).addTo(grupo);
     pintarFlechas();
   }
@@ -193,12 +214,12 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
       for (let j = 0; j < idx.nlon; j += paso) {
         const lon = idx.lon0 + idx.dlon * j; if (lon < b.getWest() || lon > b.getEast()) continue;
         const v = val(indice, 'ivt', i, j), d = val(indice, 'dir', i, j); if (!(v >= 250) || isNaN(d)) continue;
-        // Flecha blanca con borde oscuro y punta del color del IVT: largo y grosor crecen con la intensidad
-        const largo = 18 + Math.min(v, 1000) / 1000 * 18, gr = 2.2 + Math.min(v, 1000) / 1000 * 2, c = ivtRgba(v);
-        const col = c ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : '#ffd400', y0 = largo / 2, y1 = -largo / 2, ph = 4 + gr;
-        const trazo = `M0 ${y0}V${y1 + ph}`, punta = `M0 ${y1}L${-ph} ${y1 + ph * 1.5}L${ph} ${y1 + ph * 1.5}Z`;
+        // Flecha fina tipo línea de corriente: largo, grosor y opacidad crecen con la intensidad
+        const f = Math.min(v, 1000) / 1000, largo = 16 + f * 20, gr = 1.4 + f * 1.4, op = (0.55 + f * 0.4).toFixed(2);
+        const y0 = largo / 2, y1 = -largo / 2, ph = 2.6 + gr;
+        const trazo = `M0 ${y0}V${y1 + ph}`, punta = `M0 ${y1}L${-ph} ${y1 + ph * 1.6}L${ph} ${y1 + ph * 1.6}Z`;
         L.marker([lat, lon], { pane: 'ivtFlechaPane', interactive: false, keyboard: false, icon: L.divIcon({ className: 'ivt-flecha2', iconSize: [0, 0],
-          html: `<svg width="44" height="44" viewBox="-22 -22 44 44" style="transform:rotate(${d}deg)"><path d="${trazo}" stroke="#0b1d31" stroke-width="${gr + 3}" stroke-linecap="round" fill="none"/><path d="${punta}" fill="#0b1d31" stroke="#0b1d31" stroke-width="3" stroke-linejoin="round"/><path d="${trazo}" stroke="#ffffff" stroke-width="${gr}" stroke-linecap="round" fill="none"/><path d="${punta}" fill="${col}" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/></svg>` }) }).addTo(flechas);
+          html: `<svg width="44" height="44" viewBox="-22 -22 44 44" style="transform:rotate(${d}deg);opacity:${op}"><path d="${trazo}" stroke="#fff" stroke-width="${gr}" stroke-linecap="round" fill="none"/><path d="${punta}" fill="#fff"/></svg>` }) }).addTo(flechas);
       }
     }
   }
@@ -217,7 +238,7 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
       const lat = idx.lat0 + idx.dlat * i, lon = idx.lon0 + idx.dlon * j;
       resCosta.push({ lat, lon, e });
       if (!chkCo.checked) continue;
-      L.circleMarker([lat, lon], { pane: 'ivtCostaPane', renderer: rendCosta, radius: e.cat >= 3 ? 7 : 5.5, color: '#0b1d31', weight: 1.2, fillColor: IVT_CAT[e.cat].col, fillOpacity: 0.95 })
+      L.circleMarker([lat, lon], { pane: 'ivtCostaPane', renderer: rendCosta, radius: e.cat >= 3 ? 5 : 4, color: '#ffffff', opacity: 0.7, weight: 1, fillColor: IVT_CAT[e.cat].col, fillOpacity: 0.95 })
         .bindTooltip(`${escapar(nomCat(e.cat))} · máx. ${Math.round(e.max)} · ${e.dur} h${e.abierto ? '+' : ''}`, { direction: 'left' })
         .on('click', ev2 => { L.DomEvent.stop(ev2); consultar({ latlng: L.latLng(lat, lon) }); }).addTo(costaG);
     }
@@ -241,18 +262,27 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
     return { e: mayorEv(eventosFuturos(serieEn(i, j))), pp: lluvia(i, j) };
   }
   // Ciudades en el mapa: rombo con el color de la categoría máxima de los próximos 6 días y su nombre
+  let resCiudades = [];
   function pintarCiudades() {
     ciudadesG.clearLayers();
     if (!idx || !datos || !chkCi.checked) return;
-    IVT_CIUDADES.forEach(([nombre, la, lo], k) => {
-      const { e } = resCiudad(k), col = e ? IVT_CAT[e.cat].col : '#ffffff';
+    const orden = resCiudades.map((r, k) => ({ k, r })).sort((a, b) => (b.r.e ? b.r.e.cat + 1 : 0) - (a.r.e ? a.r.e.cat + 1 : 0));
+    const ocupadas = [];
+    for (const { k, r: { e } } of orden) {
+      const [nombre, la, lo] = IVT_CIUDADES[k], col = e ? IVT_CAT[e.cat].col : null;
       const txt = e ? `${nomCat(e.cat)} · máx. ${Math.round(e.max)} kg m⁻¹ s⁻¹ · desde ${fecha(Math.max(e.ini, tPron()))}` : 'Sin condiciones de río atmosférico';
-      L.marker([la, lo], { pane: 'ivtCiudadPane', title: `${nombre}: ${txt}`, keyboard: true, icon: L.divIcon({ className: 'ivt-ciu', iconSize: [16, 16], iconAnchor: [8, 8],
-        html: `<i style="background:${col}"${e ? '' : ' class="sin"'}></i><b>${escapar(nombre)}${e && e.cat ? ' · ' + e.cat : ''}</b>` }) })
+      // Caja aproximada de la etiqueta en pantalla; si choca con otra ya puesta, queda solo el punto (el nombre sigue en el título)
+      const pt = map.latLngToContainerPoint([la, lo]), ancho = nombre.length * 6.6 + (e && e.cat ? 26 : 14);
+      const caja2 = [pt.x + 10, pt.y - 9, pt.x + 10 + ancho, pt.y + 9];
+      const libre = !ocupadas.some(o => caja2[0] < o[2] && caja2[2] > o[0] && caja2[1] < o[3] && caja2[3] > o[1]);
+      if (libre) ocupadas.push(caja2);
+      L.marker([la, lo], { pane: 'ivtCiudadPane', title: `${nombre}: ${txt}`, alt: nombre, keyboard: true, icon: L.divIcon({ className: 'ivt-ciu' + (e ? '' : ' sin'), iconSize: [14, 14], iconAnchor: [7, 7],
+        html: `<i${col ? ` style="--c:${col}"` : ''}></i>` + (libre ? `<b>${escapar(nombre)}${e && e.cat ? `<em style="background:${col}">${e.cat}</em>` : ''}</b>` : '') }) })
         .on('click', () => irCiudad(k)).addTo(ciudadesG);
-    });
+    }
   }
   function tablaCiudades() {
+    resCiudades = idx && datos ? IVT_CIUDADES.map((c, k) => resCiudad(k)) : [];
     pintarCiudades();
     if (!lado || !idx || !datos) return;
     const filas = IVT_CIUDADES.map(([nombre, la, lo], k) => {
@@ -398,8 +428,12 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
   function mostrar(n) {
     if (!idx || !datos || !activo()) return;
     indice = (n + idx.plazos.length) % idx.plazos.length;
-    const p = idx.plazos[indice]; selector.value = String(indice); slider.value = String(indice);
-    estado.textContent = campo === 'pp' ? `Lluvia acumulada hasta +${idx.extra?.pp_horas ?? p.paso} h · flechas y costa: ${ww3Fecha(p.valido)}` : ww3Fecha(p.valido) + ' · +' + p.paso + ' h';
+    const p = idx.plazos[indice];
+    pista.querySelectorAll('.ivt-pt').forEach(b => { const on = +b.dataset.n === indice; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+    const bSel = pista.querySelector('.ivt-pt.on');
+    if (bSel) { const rp = pista.getBoundingClientRect(), rb = bSel.getBoundingClientRect();
+      pista.scrollTo({ left: pista.scrollLeft + (rb.left - rp.left) - (rp.width - rb.width) / 2, behavior: timer ? 'smooth' : 'auto' }); }
+    estado.innerHTML = (campo === 'pp' ? `<b>Lluvia acumulada hasta +${idx.extra?.pp_horas ?? p.paso} h</b> · flechas y costa: ${escapar(ww3Fecha(p.valido))}` : `<b>${escapar(ww3Fecha(p.valido))}</b> · +${p.paso} h`);
     pintar(); pintarCorte();
     if (ultimaConsulta && map._popup && map.hasLayer(map._popup)) consultar(ultimaConsulta.e, ultimaConsulta.nombre);
   }
@@ -433,9 +467,8 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
         if (bx.length === nPp + nCo) x = { pp: new Uint16Array(bx.buffer.slice(0, nPp)), corte: bx.subarray(nPp) };
       }
       idx = nuevo; datos = b; extra = x; hist = h;
-      selector.innerHTML = idx.plazos.map((p, k) => `<option value="${k}">${escapar(ww3Fecha(p.valido))} · +${p.paso} h</option>`).join('');
-      slider.max = String(idx.plazos.length - 1);
-      $('.uv-tiempo').hidden = false;
+      armarLinea();
+      $('.ivt-linea-fila').hidden = false;
       panel.querySelector('[data-campo="pp"]').hidden = !extra; if (!extra && campo === 'pp') campo = 'ivt';
       btnCorte.hidden = !extra;
       leyenda();
@@ -454,19 +487,41 @@ function crearCapaIVT(L, map, escapar, contenedor, base, opc) {
     if (!idx || !datos || selCiudad.value === '') return;
     irCiudad(+selCiudad.value); selCiudad.value = '';
   };
-  selector.onchange = () => { detener(); mostrar(+selector.value); };
-  slider.oninput = () => { detener(); mostrar(+slider.value); };
+  // Línea de tiempo: un punto cada 3 h agrupado por día (hora de Chile); el color del punto es el IVT máximo en la costa a esa hora
+  function armarLinea() {
+    const dia = t => new Date(t).toLocaleDateString('es-CL', { timeZone: 'America/Santiago', weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+    const hora = t => new Date(t).toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false });
+    const ahora = Date.now(), grupos = [];
+    let kAhora = 0;
+    idx.plazos.forEach((p, n) => { if (Math.abs(Date.parse(p.valido) - ahora) < Math.abs(Date.parse(idx.plazos[kAhora].valido) - ahora)) kAhora = n; });
+    idx.plazos.forEach((p, n) => {
+      const t = Date.parse(p.valido), d = dia(t);
+      let vmax = 0; for (const [i, j] of idx.costa || []) { const v = val(n, 'ivt', i, j); if (v > vmax) vmax = v; }
+      const c = ivtRgba(Math.max(vmax, 120)), col = c ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : '#3b6fd6';
+      if (!grupos.length || grupos.at(-1).d !== d) grupos.push({ d, pts: [] });
+      grupos.at(-1).pts.push(`<button type="button" class="ivt-pt${n === kAhora ? ' ahora' : ''}${vmax >= 250 ? ' ra' : ''}" role="option" data-n="${n}" tabindex="-1" style="--c:${col}" ` +
+        `aria-label="${escapar(ww3Fecha(p.valido))}, +${p.paso} h, IVT máximo en la costa ${Math.round(vmax)}"><i></i><span>${hora(t)}</span></button>`);
+    });
+    pista.innerHTML = grupos.map(g => `<div class="ivt-dia"><div class="ivt-dia-n">${escapar(g.d)}</div><div class="ivt-pts">${g.pts.join('')}</div></div>`).join('');
+  }
+  pista.onclick = ev => { const b = ev.target.closest('.ivt-pt'); if (!b) return; detener(); mostrar(+b.dataset.n); };
+  pista.onkeydown = ev => {
+    const d = { ArrowLeft: -1, ArrowRight: 1, Home: -indice, End: (idx ? idx.plazos.length - 1 : 0) - indice }[ev.key];
+    if (d === undefined || !idx) return;
+    ev.preventDefault(); detener(); if (indice + d >= 0 && indice + d < idx.plazos.length) mostrar(indice + d);
+    const b = pista.querySelector('.ivt-pt.on'); if (b) b.focus({ preventScroll: true });
+  };
   $('.uv-anterior').onclick = () => { detener(); mostrar(indice - 1); };
   $('.uv-siguiente').onclick = () => { detener(); mostrar(indice + 1); };
   play.onclick = () => {
     if (timer) return detener();
-    play.textContent = 'Pausa'; play.setAttribute('aria-pressed', 'true');
-    timer = setInterval(() => mostrar(indice + 1), 1000);
+    play.classList.add('on'); play.setAttribute('aria-pressed', 'true'); play.setAttribute('aria-label', 'Pausa');
+    timer = setInterval(() => mostrar(indice + 1), 900);
   };
   chkFl.onchange = pintarFlechas;
   chkCo.onchange = pintarCosta;
   chkCi.onchange = pintarCiudades;
-  map.on('moveend zoomend', () => { if (activo()) pintarFlechas(); });
+  map.on('moveend zoomend', () => { if (activo()) { pintarFlechas(); pintarCiudades(); } });
   map.on('popupclose', () => { ultimaConsulta = null; contenedor.classList.remove('ec-ficha'); });
   leyenda();
   // Al encender la capa se muestra el Pacífico suroriental, desde donde llegan los ríos atmosféricos
