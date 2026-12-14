@@ -1,0 +1,44 @@
+id,fecha,hora_catalogo,lugar,region,lat,lon,nivel,utc,exactitud,satelite,barridos,archivos_glm,t_min_evento,p10_evento,t_min_2h,enfr_max_min,enfr_max_p10,min_antes_bajo_0,glm_25km,glm_50km,glm_25km_previo
+TM-20170603-024,2017-06-03,14:42,Puerto Montt (Población Modelo),Los Lagos,-41.4656,-72.9491,catalogo,2017-06-03T18:42Z,al minuto,GOES-16,8,0,-43.3,-41.0,-47.7,-2.0,-3.2,116,,,
+TM-20170714-026,2017-07-14,09:30,"Hualpín, Teodoro Schmidt",La Araucanía,-39.0815,-73.1838,catalogo,2017-07-14T13:30Z,redondeada,GOES-16,10,0,-52.6,-49.8,-58.5,-3.0,-4.0,119,,,
+TM-20170717-027,2017-07-17,06:00,"Meulín, Chiloé",Los Lagos,-42.4,-73.29,catalogo,2017-07-17T10:00Z,redondeada,GOES-16,10,0,-4.1,-3.4,-4.1,-0.4,-0.1,119,,,
+TM-20170810-028,2017-08-10,08:00,Llico,Biobío,-37.196,-73.562,catalogo,2017-08-10T12:00Z,redondeada,GOES-16,10,0,-49.6,-48.0,-50.1,-1.5,-2.3,119,,,
+TM-20180930-029,2018-09-30,13:51,Lago Llanquihue,Los Lagos,-41.1554,-72.67,catalogo,2018-09-30T16:51Z,al minuto,GOES-16,10,220,-42.4,-40.0,-46.4,-0.6,0.0,110,1,4,1
+TM-20190613-030,2019-06-13,16:00-17:00,Alto del Rey (San Pedro de la Paz),Biobío,-36.8254,-73.1517,catalogo,2019-06-13T20:00Z,rango,GOES-16,15,226,-45.6,-40.2,-51.8,-4.3,-6.5,119,0,0,0
+TM-20191028-031,2019-10-28,18:38,Pucatrihue,Los Lagos,-40.537,-73.719,catalogo,2019-10-28T21:38Z,al minuto,GOES-16,15,226,-29.9,-15.8,-39.1,-10.2,-2.9,117,0,0,0
+TM-20200629-032,2020-06-29,11:15,Iloca (Duao),Maule,-34.878,-72.158,catalogo,2020-06-29T15:15Z,al minuto,GOES-16,15,226,-30.9,-25.8,-42.6,-1.6,-4.6,115,0,0,0
+TM-20200629-033,2020-06-29,15:49,"Chigualoco, Los Vilos",Coquimbo,-31.755,-71.514,catalogo,2020-06-29T19:49Z,al minuto,GOES-16,15,226,-27.7,-12.5,-35.9,-3.5,-2.4,119,0,0,0
+TM-20200704-034,2020-07-04,16:40:00 - 17:10:00,Quintay-El Quisco (Punta de Tralca),Valparaíso,-33.4264,-71.703,catalogo,2020-07-04T20:40Z,rango,GOES-16,15,226,-30.0,-26.0,-30.0,-1.4,-2.6,120,0,0,0
+TM-20200824-035,2020-08-24,17:08,Tocopilla,Antofagasta,-22.092,-70.207,dudosa,2020-08-24T21:08Z,al minuto,GOES-16,15,226,-23.0,-18.4,-25.7,-4.2,-7.8,118,13,24,11
+TM-20210408-036,2021-04-08,14:00:00 - 15:00:00,Llanquihue,Los Lagos,-41.2683,-72.9933,catalogo,2021-04-08T18:00Z,rango,GOES-16,15,226,-38.6,-29.9,-39.1,-5.3,-6.4,120,4,8,3
+TM-20210503-037,2021-05-03,18:20,Lago Villarrica,La Araucanía,-39.2563,-72.1577,catalogo,2021-05-03T22:20Z,al minuto,GOES-16,15,226,-1.0,2.8,-3.0,-1.4,-0.6,120,0,0,0
+TM-20210609-038,2021-06-09,06:30,Ancud,Los Lagos,-41.8616,-73.819,catalogo,2021-06-09T10:30Z,redondeada,GOES-16,15,226,-18.7,-10.6,-33.2,-11.9,-4.9,120,8,8,6
+TM-20210609-039,2021-06-09,11:00,Mehuín,Los Ríos,-39.433,-73.1999,catalogo,2021-06-09T15:00Z,redondeada,GOES-16,15,226,-45.1,-40.0,-45.1,-22.7,-14.9,120,7,20,5
+TM-20210609-040,2021-06-09,13:00,Toltén Viejo,La Araucanía,-39.2062,-73.2108,catalogo,2021-06-09T17:00Z,redondeada,GOES-16,15,226,-40.6,-38.6,-45.5,-1.5,-1.8,120,34,46,34
+TM-20220815-041,2022-08-15,13:59,Cobquecura,Ñuble,-36.077,-72.797,catalogo,2022-08-15T17:59Z,al minuto,GOES-16,15,226,-25.3,-20.2,-25.3,-6.8,-4.3,119,0,0,0
+TM-20230602-042,2023-06-02,17:50,Ancud,Los Lagos,-41.8857,-73.8427,catalogo,2023-06-02T21:50Z,al minuto,GOES-16,15,226,-62.7,-61.2,-62.7,-1.5,-3.3,120,13,26,9
+TM-20230625-043,2023-06-25,13:48,Lago todos los Santos,Los Lagos,-41.11,-72.3524,catalogo,2023-06-25T17:48Z,al minuto,GOES-16,15,226,-30.8,-29.2,-35.7,-4.0,-1.8,118,0,0,0
+TM-20230626-044,2023-06-26,15:35,Lago Llanquihue,Los Lagos,-41.1049,-72.7576,catalogo,2023-06-26T19:35Z,al minuto,GOES-16,15,226,-42.1,-39.0,-42.7,-8.7,-6.0,115,0,0,0
+TM-20230627-045,2023-06-27,09:53,Puerto Saavedra,La Araucanía,-38.814,-73.4037,catalogo,2023-06-27T13:53Z,al minuto,GOES-16,15,226,-34.1,-28.1,-34.1,-3.3,-17.4,113,0,0,0
+TM-20230714-047,2023-07-14,16:04,"Lago Llanquihue (km 34 Ruta 225 CH, P.Varas-Ensenada-Petrohué)",Los Lagos,-41.224,-72.6574,catalogo,2023-07-14T20:04Z,al minuto,GOES-16,15,226,-25.5,-15.4,-30.2,-5.5,-2.2,114,0,0,0
+TM-20230906-048,2023-09-06,12:45,San Pedro de la Paz,Biobío,-36.858,-73.1618,catalogo,2023-09-06T15:45Z,al minuto,GOES-16,15,226,-15.6,1.0,-17.0,-15.7,-2.0,115,0,0,0
+TM-20230911-049,2023-09-11,16:45,"Maiquillahue, Mariquina",Los Ríos,-39.4597,-73.2594,catalogo,2023-09-11T19:45Z,al minuto,GOES-16,0,23,,,,,,,0,0,0
+TM-20250525-051,2025-05-25,14:00,Cercanías de Calbuco,Los Lagos,-41.7787,-73.1083,catalogo,2025-05-25T18:00Z,redondeada,GOES-19,15,226,-33.6,-27.8,-46.9,-3.7,-4.6,120,0,0,0
+TM-20250920-052,2025-09-20,14:00,"Desembocadura del Biobío, San Pedro de la Paz",Biobío,-36.84,-73.13,confirmada,2025-09-20T17:00Z,redondeada,GOES-19,15,226,-44.0,-37.8,-45.7,-6.4,-11.0,120,19,19,16
+TM-20250920-053,2025-09-20,14:00,"Caleta Lenga, Hualpén",Biobío,-36.76,-73.17,registro,2025-09-20T17:00Z,redondeada,GOES-19,15,226,-43.8,-28.3,-44.5,-6.4,-8.2,120,17,19,14
+TM-20250920-054,2025-09-20,15:30,"Chaihuín, Corral",Los Ríos,-39.94,-73.58,confirmada,2025-09-20T18:30Z,redondeada,GOES-19,15,226,-42.8,-38.6,-46.0,-1.5,-0.2,120,3,3,3
+TM-20260620-055,2026-06-20,16:20,"Estuario de Reloncaví, frente a Caleta La Arena–Puelche",Los Lagos,-41.7,-72.65,confirmada,2026-06-20T20:20Z,al minuto,GOES-19,15,226,-35.8,-33.8,-37.1,-4.7,-5.1,120,0,7,0
+TM-20260724-071,2026-07-24,17:16,Lago Llanquihue frente a Puerto Octay (vista desde playa Centinela hacia Frutillar),Los Lagos,-41.03,-72.93,catalogo,2026-07-24T21:16Z,al minuto,GOES-19,15,225,-47.9,-46.9,-47.9,-12.7,-11.9,116,0,0,0
+TM-20260828-072,2026-08-28,08:44,"Talcahuano, sector Tumbes–Taiguén",Biobío,-36.66,-73.1,catalogo,2026-08-28T12:44Z,al minuto,GOES-19,15,226,-38.4,-31.3,-48.6,-12.3,-12.4,114,6,6,6
+TM-20260828-058,2026-08-28,08:58,Costanera de Talcahuano,Biobío,-36.7,-73.11,catalogo,2026-08-28T12:58Z,al minuto,GOES-19,15,226,-46.8,-35.2,-48.6,-12.3,-12.0,118,4,4,0
+TM-20260828-059,2026-08-28,12:30,"Caleta Cocholgüe, entre Tomé e isla Quiriquina",Biobío,-36.59,-72.98,confirmada,2026-08-28T16:30Z,redondeada,GOES-19,15,226,-48.6,-30.0,-48.6,-24.0,-7.9,120,2,2,2
+TM-20260828-060,2026-08-28,16:30,"Frente a caleta Pellines, Constitución",Maule,-35.47,-72.52,catalogo,2026-08-28T20:30Z,redondeada,GOES-19,15,226,-40.0,-9.5,-43.2,-16.5,-4.1,120,0,0,0
+TM-20260829-062,2026-08-29,10:15,"Playa Perales, Coelemu",Ñuble,-36.47,-72.87,catalogo,2026-08-29T14:15Z,al minuto,GOES-19,15,226,-47.1,-44.7,-47.1,-14.6,-28.5,115,3,12,1
+TM-20260829-061,2026-08-29,11:01,"La Achira, Santa Rita, Cobquecura",Ñuble,-36.21,-72.81,catalogo,2026-08-29T15:01Z,al minuto,GOES-19,15,226,-46.6,-43.7,-49.6,-4.2,-6.5,111,19,33,19
+TM-20260829-063,2026-08-29,11:30,"Rinconada de Taucú, Cobquecura",Ñuble,-36.1,-72.8,catalogo,2026-08-29T15:30Z,redondeada,GOES-19,15,226,-37.1,-16.4,-46.5,-15.6,-7.5,120,3,17,3
+TM-20260829-064,2026-08-29,12:30,"Caleta Tumbes, Talcahuano",Biobío,-36.62,-73.08,catalogo,2026-08-29T16:30Z,redondeada,GOES-19,15,226,-44.3,-36.1,-51.0,-5.4,-1.2,120,5,8,4
+TM-20260829-065,2026-08-29,12:30,"Frente a Coliumo, Tomé",Biobío,-36.53,-72.95,catalogo,2026-08-29T16:30Z,redondeada,GOES-19,15,226,-49.4,-38.9,-51.3,-2.0,-1.6,120,6,8,5
+TM-20260829-066,2026-08-29,15:11,"Frente a playa Pingueral, al norte de Dichato, Tomé",Biobío,-36.56,-72.93,catalogo,2026-08-29T19:11Z,al minuto,GOES-19,15,226,-30.6,-27.3,-47.8,-21.9,-10.4,111,0,0,0
+TM-20260829-074,2026-08-29,16:00,"Queilén, isla Grande de Chiloé",Los Lagos,-42.89,-73.45,catalogo,2026-08-29T20:00Z,redondeada,GOES-19,15,226,-34.6,-19.3,-39.1,-1.8,-1.2,120,0,0,0
+TM-20260831-075,2026-08-31,16:56,"Lago Llanquihue, frente a Puerto Varas",Los Lagos,-41.27,-72.95,catalogo,2026-08-31T20:56Z,al minuto,GOES-19,15,225,-40.6,-37.5,-43.4,-1.9,-2.4,116,0,0,0
+TM-20261021-068,2026-10-21,15:00,Frente a Coronel,Biobío,-37.02,-73.18,confirmada,2026-10-21T18:00Z,redondeada,GOES-19,15,226,-42.9,-37.4,-50.6,-2.2,-0.1,120,0,15,0
