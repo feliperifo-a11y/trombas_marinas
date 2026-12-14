@@ -1,0 +1,33 @@
+name: Firma satelital de trombas (GOES)
+
+# Solo en la rama goes-trombas: procesa los casos del catálogo con GOES-16/19 y GLM (archivo público de NOAA en AWS)
+# y guarda la tabla y las láminas en calibracion/resultados_goes de esta misma rama. No toca main ni la página.
+on:
+  push:
+    branches: [goes-trombas]
+    paths-ignore: ["calibracion/resultados_goes/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  analizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: pip install numpy requests h5py fsspec aiohttp pyproj matplotlib
+      - name: Casos del catálogo
+        run: python calibracion/goes_trombas.py
+      - name: Guardar resultados en la rama
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add -f calibracion/resultados_goes
+          git commit -qm "Firma satelital de trombas: resultados GOES [skip ci]" || exit 0
+          git push -q origin HEAD:goes-trombas
