@@ -5,7 +5,7 @@
 // Detección satelital y pronóstico de modelo: no reemplaza la información oficial de CONAF, SENAPRED ni la autoridad sanitaria.
 function crearCapaFuego(L, map, escapar, contenedor) {
   contenedor = contenedor || document.getElementById('mapWrap');
-  const grupo = L.layerGroup(), capaGrupos = L.layerGroup(), capaPixeles = L.layerGroup(), capaCiudades = L.layerGroup(), capaArea = L.layerGroup();
+  const grupo = L.layerGroup(), capaNombres = L.layerGroup(), capaGrupos = L.layerGroup(), capaPixeles = L.layerGroup(), capaCiudades = L.layerGroup(), capaArea = L.layerGroup();
   let areaCargada = false;
   if (!map.getPane('fuegoPane')) { const p = map.createPane('fuegoPane'); p.style.zIndex = 450; }
   if (!map.getPane('fuegoAreaPane')) { const p = map.createPane('fuegoAreaPane'); p.style.zIndex = 402; p.style.pointerEvents = 'none'; }
@@ -20,7 +20,7 @@ function crearCapaFuego(L, map, escapar, contenedor) {
     '<div class="fuego-dias" role="group" aria-label="Día del pronóstico"></div>' +
     '<div class="fuego-ley"></div>' +
     '<p class="fuego-alerta"></p>' +
-    '<p class="uv-ayuda">Pulsa un grupo de focos o una ciudad para ver el detalle. Con acercamiento se dibuja cada píxel detectado.</p>' +
+    '<p class="uv-ayuda">Junto a cada grupo va la comuna y su FRP máx. Pulsa un grupo de focos o una ciudad para ver el detalle. Con acercamiento aparecen más nombres y se dibuja cada píxel detectado.</p>' +
     '<details><summary>Fuente y alcance</summary><div class="fuego-fuente"></div></details>';
   contenedor.appendChild(panel);
   L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
@@ -60,7 +60,8 @@ function crearCapaFuego(L, map, escapar, contenedor) {
 
   function fichaGrupo(g) {
     const m = g.meteo, a = m && m.actual;
-    let h = `<div class="fuego-ficha"><b>Grupo de focos · zona ${escapar(g.zona || '—')} · ${escapar(g.region)}</b><br><small>${posicion(g.lat, g.lon)}</small>` +
+    let h = `<div class="fuego-ficha"><b>${g.comuna ? 'Focos en ' + escapar(g.comuna) : 'Grupo de focos'} · zona ${escapar(g.zona || '—')} · ${escapar(g.region)}</b>` +
+      (g.comunas && g.comunas.length > 1 ? `<br><small>Abarca: ${escapar(g.comunas.join(', '))}</small>` : '') + `<br><small>${posicion(g.lat, g.lon)}</small>` +
       `<p>${g.n} ${g.n === 1 ? "detección" : "detecciones"} VIIRS (${g.alta} de confianza alta) · extensión aprox. ${n1(g.extension_km)} km<br>` +
       `FRP máx. ${n1(g.frp_max)} MW · total ${n0(g.frp_total)} MW<br>` +
       `Primera ${escapar(horaChile(g.primera))} · última ${escapar(horaChile(g.ultima))} (hora de Chile)<br>` +
@@ -106,6 +107,26 @@ function crearCapaFuego(L, map, escapar, contenedor) {
     for (const f of datos.focos || []) L.circleMarker([f.lat, f.lon], { pane: 'fuegoPane', radius: 3, weight: 1, color: '#3b0a00', fillColor: colorFRP(f.frp), fillOpacity: 1, interactive: false }).addTo(capaPixeles);
   }
 
+  // Nombre de la comuna y FRP máx. junto a cada grupo. Primero los más intensos; una etiqueta que se monta
+  // sobre otra ya dibujada se omite (al acercar el mapa aparecen las demás). La ficha del grupo siempre tiene el nombre.
+  function pintarNombres() {
+    capaNombres.clearLayers();
+    if (!datos || !chkF.checked) return;
+    const usados = [], tam = map.getSize();
+    const orden = (datos.grupos || []).filter(g => g.comuna).sort((a, b) => b.frp_max - a.frp_max || b.n - a.n);
+    for (const g of orden) {
+      const pt = map.latLngToContainerPoint([g.lat, g.lon]);
+      if (pt.x < -50 || pt.y < -20 || pt.x > tam.x + 50 || pt.y > tam.y + 20) continue;
+      const r = Math.min(22, 5 + 2 * Math.sqrt(g.n)), txt = `${g.comuna} · ${n0(g.frp_max)} MW`;
+      const caja = { x0: pt.x + r + 2, y0: pt.y - 9, x1: pt.x + r + 8 + txt.length * 6.3, y1: pt.y + 9 };
+      if (usados.some(u => caja.x0 < u.x1 && caja.x1 > u.x0 && caja.y0 < u.y1 && caja.y1 > u.y0)) continue;
+      usados.push(caja);
+      L.marker([g.lat, g.lon], { pane: 'fuegoPane', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'fuego-nom', iconSize: null, iconAnchor: [-(r + 3), 9],
+          html: `<span><b>${escapar(g.comuna)}</b> · <i style="background:${colorFRP(g.frp_max)}"></i>${n0(g.frp_max)} MW</span>` }) }).addTo(capaNombres);
+    }
+  }
+
   function pintar() {
     if (!map.hasLayer(grupo) || !datos) return;
     capaGrupos.clearLayers();
@@ -114,6 +135,7 @@ function crearCapaFuego(L, map, escapar, contenedor) {
         .bindPopup(() => fichaGrupo(g), { maxWidth: 320, className: 'uv-popup' }).addTo(capaGrupos);
     }
     pintarPixeles();
+    pintarNombres();
     const ciu = datos.ciudades || [];
     if (dia >= ((ciu[0] && ciu[0].dias.length) || 0)) dia = 0;
     dias.innerHTML = ciu.length ? ciu[0].dias.map((d, k) => `<button type="button" data-k="${k}" aria-pressed="${k === dia}">${k === 0 ? 'Hoy' : escapar(fechaCorta(d.fecha))}</button>`).join('') : '';
@@ -121,6 +143,7 @@ function crearCapaFuego(L, map, escapar, contenedor) {
     const nf = (datos.focos || []).length, ng = (datos.grupos || []).length;
     estado.textContent = `${nf} foco${nf === 1 ? '' : 's'} en ${ng} grupo${ng === 1 ? '' : 's'} (últimas 24 h) · actualizado ${horaChile(datos.generado)}`;
     reg.innerHTML = nf ? '<b>Por zona:</b> ' + (datos.por_zona || []).map(([z, n]) => `${escapar(z)} ${n}`).join(' · ') +
+      ((datos.por_comuna || []).length ? '<br><b>Por comuna:</b> ' + datos.por_comuna.slice(0, 8).map(([c, n]) => `${escapar(c)} ${n}`).join(' · ') : '') +
       '<br><b>Por región:</b> ' + (datos.por_region || []).slice(0, 6).map(([r, n]) => `${escapar(r)} ${n}`).join(' · ') : 'Sin focos detectados en tierra de las zonas III a VI.';
     ley.innerHTML = '<div><b>Focos (FRP máx.)</b> ' + CLASES_FRP.map(c => `<span><i style="background:${c[1]}"></i>${c[2]}</span>`).join('') + '</div>' +
       '<div><b>MP2,5 diario (DS 12/2011)</b> ' + (datos.niveles_mp25 || []).map(n => `<span><i style="background:${COLOR_MP[n.clave]}"></i>${escapar(n.nombre)}</span>`).join('') +
@@ -135,14 +158,14 @@ function crearCapaFuego(L, map, escapar, contenedor) {
       '<p><b>Humo:</b> MP2,5 y espesor óptico de aerosoles (AOD 550 nm) del pronóstico global CAMS de Copernicus, vía Open-Meteo, resolución ≈ 0,4°. ' +
       'El promedio diario (con al menos 18 h modeladas) se compara con el DS N° 12/2011 del Ministerio del Medio Ambiente: norma diaria 50 µg/m³; Alerta 80–109, Preemergencia 110–169, Emergencia 170 o más. ' +
       'Un modelo de 40 km no resuelve el humo de un incendio pequeño ni la contaminación local por leña.</p>' +
-      '<p><b>Área:</b> territorio de las zonas III a VI del Cuadro "F" (33°01,8′ S a 48° S), prolongando hacia el interior los paralelos que separan las zonas en la costa (III hasta 35°19,8′ S, IV hasta 38°22,2′ S, V hasta 41°48′ S). Sombreado naranjo en el mapa. Límites regionales: Natural Earth.</p>' +
+      '<p><b>Área:</b> territorio de las zonas III a VI del Cuadro "F" (33°01,8′ S a 48° S), prolongando hacia el interior los paralelos que separan las zonas en la costa (III hasta 35°19,8′ S, IV hasta 38°22,2′ S, V hasta 41°48′ S). Sombreado naranjo en el mapa. Límites regionales: Natural Earth. Comuna de cada foco: límites comunales de la BCN, simplificados.</p>' +
       `<p>Procesado: ${escapar(horaChile(datos.generado))} (hora de Chile).</p>`;
   }
 
   dias.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; dia = +b.dataset.k; dias.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.k === dia))); pintarCiudades(); });
   chkF.addEventListener('change', pintar); chkC.addEventListener('change', pintarCiudades);
-  const alZoom = () => pintarPixeles();
-  capaArea.addTo(grupo); capaGrupos.addTo(grupo); capaPixeles.addTo(grupo); capaCiudades.addTo(grupo);
+  const alZoom = () => { pintarPixeles(); pintarNombres(); };
+  capaArea.addTo(grupo); capaGrupos.addTo(grupo); capaNombres.addTo(grupo); capaPixeles.addTo(grupo); capaCiudades.addTo(grupo);
   // Área cubierta: tierra de las zonas III a VI, sombreada suave para no tapar los focos
   function cargarArea() {
     if (areaCargada) return; areaCargada = true;
@@ -150,7 +173,7 @@ function crearCapaFuego(L, map, escapar, contenedor) {
       L.geoJSON(g, { pane: 'fuegoAreaPane', interactive: false, style: { stroke: false, fillColor: '#ff8a50', fillOpacity: 0.1 } }).addTo(capaArea);
     }).catch(() => { areaCargada = false; });
   }
-  grupo.on('add', () => { panel.hidden = false; map.on('zoomend', alZoom); cargarArea(); cargar(); });
-  grupo.on('remove', () => { panel.hidden = true; map.off('zoomend', alZoom); map.closePopup(); });
+  grupo.on('add', () => { panel.hidden = false; map.on('zoomend', alZoom); map.on('moveend', pintarNombres); cargarArea(); cargar(); });
+  grupo.on('remove', () => { panel.hidden = true; map.off('zoomend', alZoom); map.off('moveend', pintarNombres); map.closePopup(); });
   return grupo;
 }

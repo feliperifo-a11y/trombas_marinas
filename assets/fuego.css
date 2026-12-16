@@ -28,3 +28,9 @@
 .fuego-tabla tr.sel td{background:#2f8cff33;font-weight:600}
 .fuego-mp{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
 @media(max-width:600px){.fuego-ficha{width:250px}.fuego-tabla{font-size:10px}.fuego-tabla th{font-size:9px}}
+
+/* Nombre de la comuna y FRP máx. junto a cada grupo de focos */
+.fuego-nom{background:none;border:0}
+.fuego-nom span{display:inline-block;white-space:nowrap;font:500 11px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;background:rgba(10,20,32,.78);border:1px solid rgba(255,255,255,.25);border-radius:4px;padding:2px 6px;transform:translateY(-1px)}
+.fuego-nom b{font-weight:700}
+.fuego-nom i{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 3px 0 1px;vertical-align:0;border:1px solid rgba(0,0,0,.4)}

@@ -41,8 +41,9 @@ from shapely.strtree import STRtree
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "data" / "fuego.json"
 TIERRA = RAIZ / "data" / "geo" / "tierra_III_VI.json"
+COMUNAS = RAIZ / "data" / "geo" / "comunas_III_VI.json"  # límites comunales (BCN) simplificados, para nombrar los focos
 CAB = {"User-Agent": "trombasmarinas.cl/1.0 (fuego y humo, zonas III a VI)"}
-VERSION = 1
+VERSION = 2  # 2: comuna de cada foco y grupo
 ZONA = "America/Santiago"
 
 # Caja de las zonas III a VI en tierra (se filtra luego con data/geo/tierra_III_VI.json).
@@ -183,7 +184,26 @@ def asignar_region(focos):
         f["region"] = nombres[idx[0]]
         f["zona"] = zona_de(f["lat"])
         dentro.append(f)
+    asignar_comuna(dentro)
     return dentro
+
+
+def asignar_comuna(focos):
+    """Nombre de la comuna de cada foco; en la costa o un borde simplificado, la comuna más cercana a menos de ~5 km."""
+    try:
+        geo = json.loads(COMUNAS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    polis = [shape(f["geometry"]) for f in geo["features"]]
+    nombres = [f["properties"]["comuna"] for f in geo["features"]]
+    arbol = STRtree(polis)
+    for f in focos:
+        p = Point(f["lon"], f["lat"])
+        idx = [i for i in arbol.query(p) if polis[i].contains(p)]
+        if not idx:
+            i = int(arbol.nearest(p))
+            idx = [i] if polis[i].distance(p) <= 0.05 else []
+        f["comuna"] = nombres[idx[0]] if idx else None
 
 
 def agrupar(focos):
@@ -221,6 +241,8 @@ def agrupar(focos):
             "primera": tiempos[0], "ultima": tiempos[-1],
             "region": Counter(f["region"] for f in lista).most_common(1)[0][0],
             "zona": Counter(f["zona"] for f in lista).most_common(1)[0][0],
+            "comuna": (Counter(f.get("comuna") for f in lista if f.get("comuna")).most_common(1) or [[None]])[0][0],
+            "comunas": [c for c, _ in Counter(f.get("comuna") for f in lista if f.get("comuna")).most_common()],
             "satelites": sorted({f["sat"] for f in lista}),
             "alta": sum(1 for f in lista if f["conf"] == "alta"),
             "extension_km": round(max((km(lat, lon, f["lat"], f["lon"]) for f in lista), default=0) * 2, 1),
@@ -366,6 +388,7 @@ def main():
 
     por_region = Counter(f["region"] for f in focos)
     por_zona = Counter(f["zona"] for f in focos)
+    por_comuna = Counter(f.get("comuna") for f in focos if f.get("comuna"))
     salida = {
         "version": VERSION,
         "generado": iso(t0),
@@ -374,6 +397,7 @@ def main():
         "focos": focos,
         "grupos": grupos,
         "por_region": por_region.most_common(),
+        "por_comuna": por_comuna.most_common(),
         "por_zona": [[z, por_zona.get(z, 0)] for z, _, _ in ZONAS],
         "zonas": [{"id": z, "norte": n, "sur": s} for z, n, s in ZONAS],
         "ciudades": lista_ciudades,
