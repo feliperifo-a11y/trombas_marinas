@@ -1,0 +1,38 @@
+name: Reanálisis de un caso de tromba (GOES canal 13 y ambiente del modelo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      id: {description: "Identificador del caso", required: true}
+      lat: {description: "Latitud (grados decimales, sur negativo)", required: true}
+      lon: {description: "Longitud (grados decimales, oeste negativo)", required: true}
+      desde: {description: "Inicio de la serie, UTC (AAAA-MM-DDTHH:MM)", required: true}
+      hasta: {description: "Fin de la serie, UTC (AAAA-MM-DDTHH:MM)", required: true}
+      mapas: {description: "Instantes UTC para recortes, separados por coma", required: false, default: ""}
+
+permissions:
+  contents: write
+
+jobs:
+  caso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install --quiet numpy scipy requests h5py pyproj fsspec aiohttp
+      - name: Serie de topes, controles, recortes y ambiente
+        run: >
+          python calibracion/caso_puntual.py --id "${{ inputs.id }}" --lat "${{ inputs.lat }}" --lon "${{ inputs.lon }}"
+          --desde "${{ inputs.desde }}" --hasta "${{ inputs.hasta }}" --mapas "${{ inputs.mapas }}"
+      - name: Guardar resultados
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add calibracion/resultados/caso_* || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Caso ${{ inputs.id }}: topes GOES y ambiente del modelo"
+            for i in 1 2 3; do git pull --rebase --autostash --quiet origin main && git push --quiet origin HEAD:main && break; sleep 5; done
+          fi
