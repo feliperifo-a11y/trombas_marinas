@@ -2,12 +2,14 @@
 """Ambientes favorables a trombas y tornados desde el WRF propio de MeteoIA → trombas_wrf.json
 
 Corre en el equipo que ejecuta el WRF (Mac mini M6), después de cada corrida diaria. Lee las salidas wrfout de los
-dominios d01 (12 km, zonas III a VI) y d02 (3 km, 29,6° a 36,3° S), lleva cada columna de mar a los mismos niveles de
+dominios d01 (12 km, zonas III a VI) y d02 (3 km, nido de Chile), lleva cada columna de mar a los mismos niveles de
 presión que usa scripts/trombas.py con el GFS y calcula los mismos índices con scripts/trombas_indices.py, igual
 que scripts/trombas_monan.py con MONAN:
   - STP versión hemisferio sur (≤ −0,1) y ambiente HSLC (SHERBE ≥ 1 con cizalle > 18 m/s y CAPE bajo),
     según Marín et al. (2024, MWR 152; 2026, Atmos. Res. 344).
-  - NST (umbral > 1), SPC/NWS, con la vorticidad relativa del primer nivel del modelo (−ζ en el HS).
+  - NST (umbral > 1), SPC/NWS, con la vorticidad relativa del primer nivel del modelo (−ζ en el HS), promediada
+    sobre las celdas de mar en una ventana de ESCALA_ZETA_KM. El NST se calibró con mallas de 13 a 40 km; a 3 km
+    la vorticidad del viento encajonado en canales y fiordos lo inflaba hasta ~70 junto a la costa.
   - Ingredientes del nomograma de Szilagyi: ΔT = TSM − T850, ΔZ = EL − LCL y viento en 850 hPa.
 Mismo formato que data/trombas.json, con la columna "paso" (tamaño de la celda en grados). Donde existe d02 se usa
 d02 y se descartan las celdas de d01. Se excluyen las celdas de mar a menos de BORDE puntos del contorno.
@@ -34,6 +36,7 @@ from trombas_monan import NIVELES, UMBRAL, MS_A_KT, a_presion, r  # noqa: E402
 
 VERSION = 1
 BORDE = 6
+ESCALA_ZETA_KM = 36.0
 RD_CP = 287.04 / 1005.7
 
 
@@ -46,6 +49,18 @@ def destag(a, eje):
     s1 = [slice(None)] * a.ndim; s2 = [slice(None)] * a.ndim
     s1[eje] = slice(0, -1); s2[eje] = slice(1, None)
     return 0.5 * (a[tuple(s1)] + a[tuple(s2)])
+
+
+def media_caja(a, mascara, n):
+    """Media de a en una ventana n×n, solo con las celdas donde mascara es verdadera (bordes con lo que haya)."""
+    if n <= 1:
+        return a
+    h = n // 2
+    def suma(x):
+        c = np.pad(x, ((h + 1, h), (h + 1, h))).cumsum(0).cumsum(1)
+        return c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]
+    w = mascara.astype(float)
+    return suma(np.where(mascara, a, 0.0)) / np.maximum(suma(w), 1.0)
 
 
 def leer(f):
@@ -69,6 +84,8 @@ def leer(f):
     mf = g("MAPFAC_M") if "MAPFAC_M" in d.variables else np.ones_like(lat)
     # Vorticidad relativa del primer nivel (invariante a la rotación de la malla)
     zeta = mf * (np.gradient(V[0], dx, axis=1) - np.gradient(U[0], dy, axis=0))
+    n = int(round(ESCALA_ZETA_KM * 1000.0 / dx)) | 1                  # impar: 13 celdas a 3 km, 3 a 12 km
+    zeta = media_caja(zeta, g("XLAND") > 1.5, n)
     out = dict(lat=lat, lon=lon, P=P, T=T, RH=RH, Z=Z, U=Ue, V=Ve, hgt=g("HGT"), psfc=g("PSFC"), t2=g("T2"),
                q2=np.maximum(g("Q2"), 1e-8), u10=u10e, v10=v10e, sst=g("SST") if "SST" in d.variables else g("TSK"),
                mar=g("XLAND") > 1.5, zeta=zeta, dx_km=dx / 1000.0)
@@ -152,7 +169,7 @@ def main():
               f"NST máx {np.nanmax(cat['nst']):.2f} · {len(filas)} celdas sobre umbral de {n['puntos']}")
     out = {"version": VERSION, "corrida": t_ini.strftime("%Y-%m-%dT%HZ"),
            "generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-           "fuente": "WRF 4.8.1 ARW propio (MeteoIA): d01 12 km y d02 3 km (29,6° a 36,3° S); inicial y bordes GFS 0,25°",
+           "fuente": "WRF 4.8.1 ARW propio (MeteoIA): d01 12 km y d02 3 km; NST con vorticidad a 36 km; inicial y bordes GFS 0,25°",
            "dominio_fino": [r(v, 2) for v in caja_d02] if caja_d02 else None,
            "umbrales": UMBRAL, "solo_oceano": True, "completo": True, "errores": [],
            "columnas": ["lat", "lon", "stp", "sherbe", "nst", "dT", "dZ_km", "w850_kt", "mlcape", "srh500", "ebsmu_kt",
