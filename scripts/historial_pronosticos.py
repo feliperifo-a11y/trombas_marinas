@@ -78,6 +78,12 @@ def main():
         k = f"{clave}|{r['corrida']}"
         if k not in arch["corridas"]:
             arch["corridas"][k] = r; nuevos += 1
+    try:   # WRF propio (se publica en meteoia.cl desde el Mac mini M6)
+        r = determinista(requests.get("https://meteoia.cl/data/trombas_wrf.json", params={"t": int(ahora.timestamp())}, timeout=30).json())
+        if r and r.get("corrida") and f"wrf|{r['corrida']}" not in arch["corridas"]:
+            arch["corridas"][f"wrf|{r['corrida']}"] = r; nuevos += 1
+    except Exception as e:  # noqa: BLE001
+        print("historial: sin WRF propio:", repr(e)[:120])
     try:
         t = requests.get(TOPES_URL, params={"t": int(ahora.timestamp())}, timeout=30).json()
         for e in t.get("historial", []):

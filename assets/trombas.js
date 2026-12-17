@@ -31,12 +31,16 @@ function crearTrombas(L, map, h) {
       sinDet: 'Se genera con la corrida diaria de MONAN (malla 12 → 3 km sobre el golfo de Arauco) cuando termina.',
       sinProb: 'MONAN se corre de forma determinística (una sola corrida): no tiene ensamble ni probabilidad por zona.',
       atr: 'Modelo comunitario <a href="https://github.com/monanadmin/MONAN-Model" target="_blank" rel="noopener">MONAN</a> (INPE/CPTEC), corrido por esta página en una malla de 12 km que se afina a 3 km sobre el golfo de Arauco; condiciones iniciales y de borde NOAA GFS 0,25°. Los índices los calcula esta página con el mismo método.' },
+    wrf: { det: 'https://meteoia.cl/data/trombas_wrf.json', prob: null, nDet: 'WRF propio 3–12 km', nProb: 'no disponible para el WRF propio', viejoH: 33,
+      sinDet: 'Se genera con la corrida diaria del WRF propio de MeteoIA (12 km en las zonas III a VI y 3 km entre 29,6° y 36,3° S) cuando termina.',
+      sinProb: 'El WRF propio es una corrida determinística: no tiene ensamble ni probabilidad por zona.',
+      atr: 'Modelo regional WRF 4.8.1 corrido por <a href="https://meteoia.cl" target="_blank" rel="noopener">MeteoIA</a> en un equipo propio (12 km y 3 km), con condiciones iniciales y de borde NOAA GFS 0,25°. Los índices los calcula esta página con el mismo método que para el GFS, el ECMWF y MONAN.' },
   };
   // Vista simple (público general: un solo modelo, palabras en vez de índices) o técnica (todo el detalle)
   let modo = 'simple';
   try { if (localStorage.getItem('trombasModo') === 'tecnico') modo = 'tecnico'; } catch (e) {}
   let modeloTec = 'gfs';
-  try { const g = localStorage.getItem('trombasModelo'); if (g === 'ecmwf' || g === 'monan') modeloTec = g; } catch (e) {}
+  try { const g = localStorage.getItem('trombasModelo'); if (g === 'ecmwf' || g === 'monan' || g === 'wrf') modeloTec = g; } catch (e) {}
   let modelo = modo === 'simple' ? 'gfs' : modeloTec;
   // Campos de pronóstico de MONAN dibujados con la forma real de las celdas (data/monan_campos.json, scripts/monan_campos.py)
   const CAMPOS_M = {
@@ -75,7 +79,7 @@ function crearTrombas(L, map, h) {
       <button type="button" role="tab" data-tab="ficha" aria-selected="false">Ficha técnica</button></nav>
     <p class="tr-exp tr-tec">Estimación automática y experimental: <b>no constituye aviso</b>. Los avisos oficiales los emite el Servicio Meteorológico de la Armada en <a href="https://meteoarmada.directemar.cl" target="_blank" rel="noopener">meteoarmada.directemar.cl</a>.</p>
     <div class="tr-panel" data-tab="pron">
-    <div class="tr-mod tr-tec" role="radiogroup" aria-label="Modelo"><span>Modelo</span>${Object.entries({ gfs: 'GFS · NOAA', ecmwf: 'ECMWF', monan: 'MONAN 3 km' }).map(([k, t]) => `<button type="button" role="radio" data-m="${k}" aria-checked="${k === modelo}">${t}</button>`).join('')}</div>
+    <div class="tr-mod tr-tec" role="radiogroup" aria-label="Modelo"><span>Modelo</span>${Object.entries({ gfs: 'GFS · NOAA', ecmwf: 'ECMWF', monan: 'MONAN 3 km', wrf: 'WRF propio' }).map(([k, t]) => `<button type="button" role="radio" data-m="${k}" aria-checked="${k === modelo}">${t}</button>`).join('')}</div>
     <p class="tr-atr tr-tec"></p>
     <div class="tr-campos" style="display:none">
       <div class="tr-mod" role="radiogroup" aria-label="Campo de MONAN en el mapa"><span>Mapa</span>${Object.entries(CAMPOS_M).map(([k, c]) => `<button type="button" role="radio" data-c="${k}" aria-checked="${k === campoSel}">${c.nombre}</button>`).join('')}</div>
@@ -679,7 +683,7 @@ function crearTrombas(L, map, h) {
     card.querySelector('.tr-ndet').textContent = M.nDet;
     card.querySelector('.tr-atr').innerHTML = M.atr;
     for (const c of ['.tr-ptabs', '.tr-pley', '.tr-pdet']) card.querySelector(c).style.display = M.prob ? '' : 'none';   // sin ensamble: sin tabla de probabilidad
-    card.querySelector('.tr-nceldas').textContent = modelo === 'monan' ? 'número = celdas de MONAN (3 a 12 km) sobre umbral' : 'número = celdas de 0,25° sobre umbral';
+    card.querySelector('.tr-nceldas').textContent = modelo === 'monan' ? 'número = celdas de MONAN (3 a 12 km) sobre umbral' : modelo === 'wrf' ? 'número = celdas del WRF propio (3 y 12 km) sobre umbral' : 'número = celdas de 0,25° sobre umbral';
     card.querySelectorAll('.tr-mod button').forEach(b => b.setAttribute('aria-checked', b.dataset.m === modelo));
   }
   card.querySelectorAll('.tr-mod button').forEach(b => b.onclick = () => {
