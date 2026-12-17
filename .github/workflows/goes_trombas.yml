@@ -1,0 +1,40 @@
+name: Reanálisis satelital de trombas (GOES canal 13)
+
+on:
+  workflow_dispatch:
+    inputs:
+      controles:
+        description: "Días de control por tromba"
+        default: "6"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: goes-trombas
+  cancel-in-progress: false
+
+jobs:
+  reanalisis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dependencias
+        run: pip install --quiet numpy scipy requests h5py pyproj fsspec aiohttp
+      - name: Temperatura de brillo en cada tromba y sus controles
+        # Se detiene a las 5 h y guarda; volver a lanzarlo retoma lo pendiente.
+        run: python calibracion/goes_trombas.py --max-min 300 --controles "${{ github.event.inputs.controles || 6 }}" --hilos 8
+      - name: Guardar resultados
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add calibracion/resultados/goes_trombas.json calibracion/resultados/goes_trombas_resumen.json || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Reanálisis GOES de trombas: temperatura de brillo del canal 13"
+            for i in 1 2 3; do git pull --rebase --autostash --quiet origin main && git push --quiet origin HEAD:main && break; sleep 5; done
+          fi
