@@ -110,6 +110,19 @@ jobs:
             for i in 1 2 3; do git pull --rebase --autostash --quiet origin main && git push --quiet origin HEAD:main && break; sleep 5; done
           fi
 
+      - name: Archivo mensual de pronósticos de trombas y topes del satélite (para verificar después)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python scripts/historial_pronosticos.py
+          if [ -n "$(git status --porcelain data/historial_pronosticos)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/historial_pronosticos
+            git commit -m "Archivo de pronósticos de trombas y topes del satélite"
+            for i in 1 2 3; do git pull --rebase --autostash --quiet origin main && git push --quiet origin HEAD:main && break; sleep 5; done
+          fi
+
       - name: Armar el sitio
         run: |
           mkdir -p _site/data/geo
