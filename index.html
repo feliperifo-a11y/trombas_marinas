@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/ios-180.png">
 <link rel="stylesheet" href="assets/leaflet.css">
 <link rel="stylesheet" href="assets/sitio.css">
-<link rel="stylesheet" href="assets/trombas.css?v=20261217a">
+<link rel="stylesheet" href="assets/trombas.css?v=20261217b">
 <link rel="stylesheet" href="assets/fuego.css?v=20261216a">
 </head>
 <body>
@@ -33,6 +33,7 @@
   <button type="button" role="tab" id="tabRA" aria-controls="vistaRA" aria-selected="false" tabindex="-1">Ríos atmosféricos</button>
   <button type="button" role="tab" id="tabFH" aria-controls="vistaFH" aria-selected="false" tabindex="-1">Fuego y humo</button>
   <button type="button" role="tab" id="tabWM" aria-controls="vistaWM" aria-selected="false" tabindex="-1">WRF MIA</button>
+  <button type="button" role="tab" id="tabAR" aria-controls="vistaAR" aria-selected="false" tabindex="-1">Artículos</button>
 </div>
 <div id="vistaTr" role="tabpanel" aria-labelledby="tabTr">
 <section class="resumen" id="resumen" aria-live="polite"><p class="rs-tit">Cargando el pronóstico…</p></section>
@@ -113,6 +114,30 @@
       </ul>
       <p class="ra-pie">Las rachas se estiman con lo aprendido del boletín profesional de bahías (MeteoIA): el WRF no entrega racha directa. Toca el mapa o una bahía para ver la ficha con la evolución de 48 horas.</p>
     </section>
+  </div>
+</div>
+</div>
+<div id="vistaAR" role="tabpanel" aria-labelledby="tabAR" hidden>
+<div class="wrap ar-wrap">
+  <section class="card ar-intro-card"><h2>Artículos e informes técnicos</h2>
+    <p class="ra-intro">Análisis de casos de trombas y tornados en Chile hechos con los datos y herramientas de esta página: imágenes GOES-19, perfiles de modelos, el WRF propio y el archivo de pronósticos.</p>
+    <p class="ra-nota">Documentos de trabajo con análisis preliminar. <b>No constituyen aviso</b> ni reemplazan la información oficial.</p>
+  </section>
+  <div class="ar-lista">
+    <article class="card ar-item">
+      <p class="ar-fecha">17 de diciembre de 2026 · Los Lagos · tornado</p>
+      <h3>Tornado EF0 preliminar en Puerto Montt (Puerta Sur y Mirasol)</h3>
+      <p>Análisis retrospectivo con GOES-19 (canales 2 y 13), perfiles verticales de ECMWF IFS y GFS, y el WRF propio de MeteoIA a 3 km. El ambiente reunía CAPE moderada, base de nubes baja y fuerte cizalle y helicidad en el primer kilómetro. El WRF mostró STP de −0,58 a −0,70 cerca del punto entre las 15 y las 18 UTC, y se contrasta con la tromba del día anterior frente a Taitao.</p>
+      <p class="ar-meta">11 páginas · PDF 1,4 MB · Versión revisada con datos del WRF</p>
+      <div class="ar-bot"><a href="assets/articulos/2026-12-17_tornado_Puerto_Montt.pdf" target="_blank" rel="noopener">Ver PDF</a><a href="assets/articulos/2026-12-17_tornado_Puerto_Montt.pdf" download>Descargar</a></div>
+    </article>
+    <article class="card ar-item">
+      <p class="ar-fecha">16 de diciembre de 2026 · Aysén · tromba marina</p>
+      <h3>Tromba marina observada desde un buque frente a la península de Taitao</h3>
+      <p>Decodificación y control de calidad del reporte SHIP, ambiente de los modelos ECMWF IFS y GFS, y topes nubosos GOES-19 en el punto. La tromba ocurrió bajo cúmulos congestos con topes de −8 a −10 °C, en un ambiente posfrontal de CAPE baja: un caso de convección somera que el indicador satelital de topes convectivos no detecta.</p>
+      <p class="ar-meta">6 páginas · PDF 0,6 MB</p>
+      <div class="ar-bot"><a href="assets/articulos/2026-12-16_tromba_CCAL_Taitao.pdf" target="_blank" rel="noopener">Ver PDF</a><a href="assets/articulos/2026-12-16_tromba_CCAL_Taitao.pdf" download>Descargar</a></div>
+    </article>
   </div>
 </div>
 </div>
@@ -466,22 +491,23 @@
     document.getElementById('btnFullWM').onclick = () => { document.getElementById('mapaWM').classList.toggle('full'); document.getElementById('btnFullWM').classList.toggle('on'); setTimeout(() => mapWM.invalidateSize(), 60); };
     try { new ResizeObserver(() => mapWM.invalidateSize()).observe(document.getElementById('mapaWM')); } catch (e) {}
   }
-  const tabs = { tr: [document.getElementById('tabTr'), document.getElementById('vistaTr')], ra: [document.getElementById('tabRA'), document.getElementById('vistaRA')], fh: [document.getElementById('tabFH'), document.getElementById('vistaFH')], wm: [document.getElementById('tabWM'), document.getElementById('vistaWM')] };
+  const tabs = { tr: [document.getElementById('tabTr'), document.getElementById('vistaTr')], ra: [document.getElementById('tabRA'), document.getElementById('vistaRA')], fh: [document.getElementById('tabFH'), document.getElementById('vistaFH')], wm: [document.getElementById('tabWM'), document.getElementById('vistaWM')], ar: [document.getElementById('tabAR'), document.getElementById('vistaAR')] };
   const TIT = { tr: ['Trombas marinas', '¿Condiciones para trombas en los próximos días? · Valparaíso a San Pedro'],
     ra: ['Ríos atmosféricos', 'Transporte de vapor hacia Chile en los próximos 6 días · escala de Ralph en la costa'],
     fh: ['Fuego y humo', 'Focos de calor, 30-30-30 y humo en tierra · Valparaíso a San Pedro'],
-    wm: ['WRF MIA', 'Modelo regional propio: viento, nubosidad y bahías a 48 h · zonas III a VI'] };
+    wm: ['WRF MIA', 'Modelo regional propio: viento, nubosidad y bahías a 48 h · zonas III a VI'],
+    ar: ['Artículos', 'Informes técnicos y análisis de casos de trombas y tornados'] };
   function abrirPestana(k, foco) {
     for (const [n, [t, v]] of Object.entries(tabs)) { const on = n === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; t.classList.toggle('on', on); v.hidden = !on; }
     document.body.classList.toggle('pestana-ra', k === 'ra');      // MIA más pequeña y sin globo sobre el mapa de ríos
     if (k === 'ra') { if (!mapRA) iniciarRA(); else mapRA.invalidateSize(); }
     else if (k === 'fh') { if (!mapFH) iniciarFH(); else mapFH.invalidateSize(); }
     else if (k === 'wm') { if (!mapWM) iniciarWM(); else mapWM.invalidateSize(); }
-    else map.invalidateSize();
+    else if (k !== 'ar') map.invalidateSize();
     document.title = TIT[k][0] + ' · MeteoIA';
     document.querySelector('.logo b').textContent = TIT[k][0];
     document.querySelector('.logo .tx').textContent = TIT[k][1];
-    history.replaceState(null, '', k === 'ra' ? '#rios' : k === 'fh' ? '#fuego' : k === 'wm' ? '#wrf' : location.pathname + location.search);
+    history.replaceState(null, '', k === 'ra' ? '#rios' : k === 'fh' ? '#fuego' : k === 'wm' ? '#wrf' : k === 'ar' ? '#articulos' : location.pathname + location.search);
     if (foco) tabs[k][0].focus();
   }
   const ORDEN = Object.keys(tabs);
@@ -494,6 +520,7 @@
   if (location.hash === '#rios') abrirPestana('ra');
   else if (location.hash === '#fuego') abrirPestana('fh');
   else if (location.hash === '#wrf') abrirPestana('wm');
+  else if (location.hash === '#articulos') abrirPestana('ar');
 })();
 </script>
 <!-- MIA, la asistente de MeteoIA (chat con IA local); se mantiene en el repositorio meteo_naval -->
