@@ -9,6 +9,7 @@ on:
       desde: {description: "Inicio de la serie, UTC (AAAA-MM-DDTHH:MM)", required: true}
       hasta: {description: "Fin de la serie, UTC (AAAA-MM-DDTHH:MM)", required: true}
       mapas: {description: "Instantes UTC para recortes, separados por coma", required: false, default: ""}
+      mapas_vis: {description: "Instantes UTC para recortes del canal visible (2)", required: false, default: ""}
 
 permissions:
   contents: write
@@ -25,7 +26,7 @@ jobs:
       - name: Serie de topes, controles, recortes y ambiente
         run: >
           python calibracion/caso_puntual.py --id "${{ inputs.id }}" --lat "${{ inputs.lat }}" --lon "${{ inputs.lon }}"
-          --desde "${{ inputs.desde }}" --hasta "${{ inputs.hasta }}" --mapas "${{ inputs.mapas }}"
+          --desde "${{ inputs.desde }}" --hasta "${{ inputs.hasta }}" --mapas "${{ inputs.mapas }}" --mapas-vis "${{ inputs.mapas_vis }}"
       - name: Guardar resultados
         if: always()
         run: |

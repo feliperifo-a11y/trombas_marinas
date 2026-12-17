@@ -63,8 +63,8 @@ def bucket(t):
     return "noaa-goes19" if t >= CAMBIO_GOES19 else "noaa-goes16"
 
 
-def listar(bkt, prefijo):
-    clave = (bkt, prefijo)
+def listar(bkt, prefijo, canal=CANAL):
+    clave = (bkt, prefijo, canal)
     if clave in _listas:
         return _listas[clave]
     out, token = [], None
@@ -79,7 +79,7 @@ def listar(bkt, prefijo):
         pre = "{%s}" % ns if ns else ""
         for c in raiz.iter(pre + "Contents"):
             k = c.find(pre + "Key").text
-            if f"C{CANAL:02d}_" in k and k.endswith(".nc"):
+            if f"C{canal:02d}_" in k and k.endswith(".nc"):
                 out.append(k)
         t = raiz.find(pre + "NextContinuationToken")
         if t is None or not t.text:
@@ -94,12 +94,12 @@ def inicio(k):
     return datetime(int(m[1]), 1, 1, int(m[3]), int(m[4]), int(m[5]), tzinfo=timezone.utc) + timedelta(days=int(m[2]) - 1)
 
 
-def barrido_cercano(t, tol_min=10):
+def barrido_cercano(t, tol_min=10, canal=CANAL):
     """Clave del barrido de disco completo más cercano a t (± tol_min) o None."""
     bkt = bucket(t)
     cand = []
     for h in (t - timedelta(hours=1), t, t + timedelta(hours=1)):
-        cand += listar(bkt, f"ABI-L2-CMIPF/{h:%Y}/{h.timetuple().tm_yday:03d}/{h:%H}/")
+        cand += listar(bkt, f"ABI-L2-CMIPF/{h:%Y}/{h.timetuple().tm_yday:03d}/{h:%H}/", canal)
     if not cand:
         return None, bkt
     k = min(cand, key=lambda c: abs((inicio(c) - t).total_seconds()))
