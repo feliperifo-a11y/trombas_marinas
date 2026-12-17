@@ -246,9 +246,17 @@ def resumir(evs, meds):
             if i == e["id"] and tipo.startswith("c"):
                 ctr.setdefault(tipo[1:], []).append(k)
         cm = {a: {r: metrica(meds, ks, r) for r in ("25", "50")} for a, ks in ctr.items()}
+        # Ambos umbrales (T mín ≤ −40 °C y DE ≥ 10 °C) en un mismo barrido, no en barridos distintos de la ventana
+        misma = lambda ks: any((meds.get(k, {}).get("50") or {}).get("tmin", 99) <= -40 and  # noqa: E731
+                               (meds.get(k, {}).get("50") or {}).get("std", 0) >= 10 for k in ks)
+        ev_misma = misma([f"{e['id']}|ev|{o}" for o in offs])
+        cm_misma = {a: misma(ks) for a, ks in ctr.items()}
         serie = [{"min": o, **(meds.get(f"{e['id']}|ev|{o}", {}).get("50") or {})} for o in OFFSETS_SERIE] if hu else None
         filas.append({"id": e["id"], "fecha": e["fecha"], "hora": e.get("hora"), "lugar": e.get("lugar"),
-                      "lat": e["lat"], "lon": e["lon"], "evento": ev, "controles": cm, "serie_50km": serie})
+                      "lat": e["lat"], "lon": e["lon"], "evento": ev, "controles": cm, "serie_50km": serie,
+                      "misma_imagen_40_10": {"evento": ev_misma, "controles": cm_misma}})
+    # Un caso sin ventana válida no aporta controles (antes se sumaban: 214 en vez de 208)
+    filas = [f for f in filas if f["evento"].get("50")]
     comp = {}
     for r in ("25", "50"):
         E = [f["evento"][r] for f in filas if f["evento"].get(r)]
@@ -278,6 +286,20 @@ def resumir(evs, meds):
             bloque["percentil_propio_tmin"] = {"mediana": round(float(np.median(pct)), 2), "n": len(pct),
                                                "fraccion_mas_fria_que_todos": round(float(np.mean([p == 0 for p in pct])), 2)}
         comp[r + "_km"] = bloque
+    # Ambos criterios en un mismo barrido (50 km)
+    me = [f["misma_imagen_40_10"]["evento"] for f in filas]
+    mc = [v for f in filas for a_, v in f["misma_imagen_40_10"]["controles"].items() if f["controles"].get(a_, {}).get("50")]
+    comp["misma_imagen_tmin<=-40_de>=10"] = {"eventos": f"{sum(me)}/{len(me)}", "controles": f"{sum(mc)}/{len(mc)}"}
+    # Comparación principal: una observación por fecha (media de casos frente a mediana de sus controles)
+    from scipy.stats import wilcoxon
+    por = {}
+    for f in filas:
+        por.setdefault(f["fecha"], []).append(f)
+    E = np.array([np.mean([f["evento"]["50"]["tmin"] for f in fs]) for fs in por.values()])
+    C = np.array([np.median([c["50"]["tmin"] for f in fs for c in f["controles"].values() if c.get("50")]) for fs in por.values()])
+    comp["por_fecha_50km"] = {"fechas": len(E), "mas_frias": int((E < C).sum()), "mediana_diferencia": round(float(np.median(E - C)), 2),
+                              "p_wilcoxon_unilateral": float(f"{wilcoxon(E, C, alternative='less').pvalue:.3g}"),
+                              "p_wilcoxon_bilateral": float(f"{wilcoxon(E, C).pvalue:.3g}")}
     return filas, comp
 
 

@@ -1,59 +1,59 @@
 {
- "generado": "2026-12-17T09:33Z",
+ "generado": "2026-12-17T13:30Z",
  "completo": true,
  "faltan": 0,
  "metodo": "Reanálisis satelital de las trombas del catálogo: temperatura de brillo del canal 13 de GOES-East (10,3 µm, 2 km).\n\nPregunta: ¿las trombas registradas ocurrieron bajo nubes convectivas de topes fríos, y qué tan fríos? Se compara cada\ntromba con días de control en el mismo lugar y la misma época del año, con exactamente el mismo muestreo horario.\n\nDatos: producto ABI L2 \"Cloud and Moisture Imagery\" (CMIPF, disco completo) en los buckets públicos de NOAA en AWS:\nnoaa-goes16 hasta el 6 de abril de 2025 y noaa-goes19 desde el 7 de abril de 2025 (cambio de GOES-East). Sin cuenta\nni clave. Se lee solo la porción del archivo HDF5 que cubre cada caja (lectura parcial por rangos HTTP).\n\nMuestreo\n  · Tromba con hora: barridos cada 30 min de −180 a +60 min. Métrica del evento: el mínimo en la ventana −90 a +30 min\n    (tolera la imprecisión de la hora del catálogo y el desfase entre el topo más frío y el embudo).\n  · Tromba sin hora: barridos a las 12, 14, 16, 18, 20 y 22 UTC (09 a 19 hora de Chile). Métrica: el mínimo del día.\n  · Controles: la misma fecha (día y mes) en los demás años con GOES-East (2018 a 2026), mismas horas que la métrica.\n    Se excluyen las fechas a ±3 días de cualquier tromba del catálogo.\nEstadísticas en círculos de 25 y 50 km alrededor del punto (el de 50 km absorbe el paralaje, de unos 5 km a esta\nlatitud, y el error de posición del catálogo): T mínima, percentil 5, mediana, desviación estándar y fracción de\npíxeles bajo −20, −30 y −40 °C.",
  "comparacion": {
   "25_km": {
    "n_eventos": 35,
-   "n_controles": 214,
+   "n_controles": 208,
    "tmin": {
     "mediana_evento": -46.9,
-    "mediana_control": -19.6,
+    "mediana_control": -20.35,
     "p25_evento": -50.05,
     "p75_evento": -43.05,
-    "p_mann_whitney": 7.37e-12
+    "p_mann_whitney": 1.27e-11
    },
    "p05": {
     "mediana_evento": -43.4,
-    "mediana_control": -13.5,
+    "mediana_control": -15.45,
     "p25_evento": -47.3,
     "p75_evento": -38.35,
-    "p_mann_whitney": 3.92e-11
+    "p_mann_whitney": 6.93e-11
    },
    "f20": {
     "mediana_evento": 0.69,
     "mediana_control": 0.0,
     "p25_evento": 0.45,
     "p75_evento": 1.0,
-    "p_mann_whitney": 3.76e-06
+    "p_mann_whitney": 7.86e-06
    },
    "f30": {
     "mediana_evento": 0.58,
     "mediana_control": 0.0,
     "p25_evento": 0.25,
     "p75_evento": 0.91,
-    "p_mann_whitney": 1.72e-07
+    "p_mann_whitney": 3.85e-07
    },
    "tmin<=-10": {
     "eventos": 0.971,
-    "controles": 0.575,
-    "razon": 1.69
+    "controles": 0.587,
+    "razon": 1.66
    },
    "tmin<=-20": {
     "eventos": 0.943,
-    "controles": 0.491,
-    "razon": 1.92
+    "controles": 0.5,
+    "razon": 1.89
    },
    "tmin<=-30": {
     "eventos": 0.886,
-    "controles": 0.397,
-    "razon": 2.23
+    "controles": 0.409,
+    "razon": 2.17
    },
    "tmin<=-40": {
     "eventos": 0.771,
-    "controles": 0.206,
-    "razon": 3.75
+    "controles": 0.212,
+    "razon": 3.65
    },
    "percentil_propio_tmin": {
     "mediana": 0.0,
@@ -63,60 +63,71 @@
   },
   "50_km": {
    "n_eventos": 35,
-   "n_controles": 214,
+   "n_controles": 208,
    "tmin": {
     "mediana_evento": -49.1,
-    "mediana_control": -25.25,
+    "mediana_control": -26.95,
     "p25_evento": -51.1,
     "p75_evento": -45.5,
-    "p_mann_whitney": 3.92e-12
+    "p_mann_whitney": 6.58e-12
    },
    "p05": {
     "mediana_evento": -45.2,
-    "mediana_control": -15.9,
+    "mediana_control": -16.45,
     "p25_evento": -47.05,
     "p75_evento": -39.95,
-    "p_mann_whitney": 3.82e-11
+    "p_mann_whitney": 6.87e-11
    },
    "f20": {
     "mediana_evento": 0.54,
     "mediana_control": 0.02,
     "p25_evento": 0.31,
     "p75_evento": 0.89,
-    "p_mann_whitney": 3.73e-05
+    "p_mann_whitney": 7.55e-05
    },
    "f30": {
     "mediana_evento": 0.39,
     "mediana_control": 0.0,
     "p25_evento": 0.17,
     "p75_evento": 0.72,
-    "p_mann_whitney": 1.05e-06
+    "p_mann_whitney": 2.17e-06
    },
    "tmin<=-10": {
     "eventos": 0.971,
-    "controles": 0.631,
-    "razon": 1.54
+    "controles": 0.639,
+    "razon": 1.52
    },
    "tmin<=-20": {
     "eventos": 0.971,
-    "controles": 0.57,
-    "razon": 1.7
+    "controles": 0.582,
+    "razon": 1.67
    },
    "tmin<=-30": {
     "eventos": 0.914,
-    "controles": 0.463,
-    "razon": 1.98
+    "controles": 0.471,
+    "razon": 1.94
    },
    "tmin<=-40": {
     "eventos": 0.857,
-    "controles": 0.276,
-    "razon": 3.11
+    "controles": 0.284,
+    "razon": 3.02
    },
    "percentil_propio_tmin": {
     "mediana": 0.0,
     "n": 35,
     "fraccion_mas_fria_que_todos": 0.63
    }
+  },
+  "misma_imagen_tmin<=-40_de>=10": {
+   "eventos": "26/35",
+   "controles": "24/208"
+  },
+  "por_fecha_50km": {
+   "fechas": 21,
+   "mas_frias": 20,
+   "mediana_diferencia": -15.35,
+   "p_wilcoxon_unilateral": 9.87e-05,
+   "p_wilcoxon_bilateral": 0.000197
   }
  },
  "trombas": [
@@ -345,7 +356,18 @@
      "f30": 0.604,
      "f40": 0.296
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2025": true,
+     "2021": true,
+     "2020": false,
+     "2026": false,
+     "2018": false,
+     "2024": true
+    }
+   }
   },
   {
    "id": "TM-20170714-026",
@@ -596,7 +618,18 @@
      "f30": 0.789,
      "f40": 0.532
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2023": false,
+     "2020": false,
+     "2018": false,
+     "2019": false,
+     "2021": false,
+     "2022": true
+    }
+   }
   },
   {
    "id": "TM-20170714-025",
@@ -747,7 +780,18 @@
      }
     }
    },
-   "serie_50km": null
+   "serie_50km": null,
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2025": false,
+     "2026": false,
+     "2020": false,
+     "2023": false,
+     "2021": false,
+     "2018": false
+    }
+   }
   },
   {
    "id": "TM-20170717-027",
@@ -998,7 +1042,18 @@
      "f30": 0.0,
      "f40": 0.0
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2024": false,
+     "2018": false,
+     "2019": true,
+     "2022": false,
+     "2020": false,
+     "2025": false
+    }
+   }
   },
   {
    "id": "TM-20170810-028",
@@ -1249,7 +1304,18 @@
      "f30": 0.71,
      "f40": 0.416
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2021": false,
+     "2018": false,
+     "2025": false,
+     "2026": false,
+     "2020": false,
+     "2024": false
+    }
+   }
   },
   {
    "id": "TM-20190613-030",
@@ -1500,7 +1566,18 @@
      "f30": 0.534,
      "f40": 0.226
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2025": false,
+     "2022": false,
+     "2020": false,
+     "2026": true,
+     "2021": false,
+     "2024": true
+    }
+   }
   },
   {
    "id": "TM-20191028-031",
@@ -1751,7 +1828,18 @@
      "f30": 0.0,
      "f40": 0.0
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2021": false,
+     "2026": false,
+     "2018": false,
+     "2025": false,
+     "2024": false,
+     "2023": false
+    }
+   }
   },
   {
    "id": "TM-20200629-032",
@@ -1986,7 +2074,18 @@
      "f30": 0.04,
      "f40": 0.0
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2018": false,
+     "2019": true,
+     "2024": false,
+     "2025": false,
+     "2021": false,
+     "2022": false
+    }
+   }
   },
   {
    "id": "TM-20210609-038",
@@ -2237,7 +2336,18 @@
      "f30": 0.098,
      "f40": 0.045
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2025": true,
+     "2022": false,
+     "2020": false,
+     "2026": false,
+     "2024": false,
+     "2019": false
+    }
+   }
   },
   {
    "id": "TM-20210609-039",
@@ -2488,7 +2598,18 @@
      "f30": 0.939,
      "f40": 0.208
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2020": false,
+     "2023": false,
+     "2018": false,
+     "2024": false,
+     "2026": false,
+     "2019": false
+    }
+   }
   },
   {
    "id": "TM-20210609-040",
@@ -2739,7 +2860,18 @@
      "f30": 0.193,
      "f40": 0.0
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2018": false,
+     "2019": false,
+     "2025": false,
+     "2022": false,
+     "2020": false,
+     "2023": false
+    }
+   }
   },
   {
    "id": "TM-20220815-041",
@@ -2990,7 +3122,18 @@
      "f30": 0.0,
      "f40": 0.0
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2018": false,
+     "2020": false,
+     "2023": false,
+     "2019": false,
+     "2024": false,
+     "2021": false
+    }
+   }
   },
   {
    "id": "TM-20230602-042",
@@ -3241,7 +3384,18 @@
      "f30": 0.922,
      "f40": 0.77
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2025": false,
+     "2024": false,
+     "2020": false,
+     "2021": false,
+     "2022": false,
+     "2019": false
+    }
+   }
   },
   {
    "id": "TM-20230627-045",
@@ -3492,7 +3646,18 @@
      "f30": 0.009,
      "f40": 0.0
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2018": false,
+     "2025": false,
+     "2026": false,
+     "2022": false,
+     "2021": false,
+     "2019": false
+    }
+   }
   },
   {
    "id": "TM-20230906-048",
@@ -3743,178 +3908,18 @@
      "f30": 0.0,
      "f40": 0.0
     }
-   ]
-  },
-  {
-   "id": "TM-20230911-049",
-   "fecha": "2023-09-11",
-   "hora": "16:45",
-   "lugar": "Maiquillahue, Mariquina",
-   "lat": -39.4597,
-   "lon": -73.2594,
-   "evento": {
-    "25": null,
-    "50": null
-   },
-   "controles": {
-    "2025": {
-     "25": {
-      "tmin": -22.3,
-      "p05": -11.3,
-      "f20": 0.01,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 6.9,
-      "barridos": 5
-     },
-     "50": {
-      "tmin": -30.6,
-      "p05": -18.6,
-      "f20": 0.034,
-      "f30": 0.002,
-      "f40": 0.0,
-      "std": 8.32,
-      "barridos": 5
-     }
-    },
-    "2018": {
-     "25": {
-      "tmin": -6.8,
-      "p05": -4.1,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 4.61,
-      "barridos": 5
-     },
-     "50": {
-      "tmin": -11.2,
-      "p05": -4.3,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 5.24,
-      "barridos": 5
-     }
-    },
-    "2026": {
-     "25": {
-      "tmin": -8.5,
-      "p05": -3.7,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 4.82,
-      "barridos": 5
-     },
-     "50": {
-      "tmin": -9.5,
-      "p05": -4.7,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 4.87,
-      "barridos": 5
-     }
-    },
-    "2020": {
-     "25": {
-      "tmin": -6.5,
-      "p05": -5.7,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 4.88,
-      "barridos": 5
-     },
-     "50": {
-      "tmin": -6.9,
-      "p05": -5.3,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 4.99,
-      "barridos": 5
-     }
-    },
-    "2022": {
-     "25": {
-      "tmin": -4.0,
-      "p05": -3.1,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 3.71,
-      "barridos": 5
-     },
-     "50": {
-      "tmin": -5.0,
-      "p05": -4.1,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 4.24,
-      "barridos": 5
-     }
-    },
-    "2024": {
-     "25": {
-      "tmin": -3.3,
-      "p05": 0.4,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 3.24,
-      "barridos": 5
-     },
-     "50": {
-      "tmin": -4.0,
-      "p05": -1.2,
-      "f20": 0.0,
-      "f30": 0.0,
-      "f40": 0.0,
-      "std": 3.74,
-      "barridos": 5
-     }
+   ],
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2026": false,
+     "2021": false,
+     "2019": false,
+     "2020": false,
+     "2018": false,
+     "2024": false
     }
-   },
-   "serie_50km": [
-    {
-     "min": -180,
-     "n": 1250,
-     "tmin": -8.4,
-     "p05": -3.5,
-     "p50": 5.4,
-     "std": 4.36,
-     "f20": 0.0,
-     "f30": 0.0,
-     "f40": 0.0
-    },
-    {
-     "min": -150
-    },
-    {
-     "min": -120
-    },
-    {
-     "min": -90
-    },
-    {
-     "min": -60
-    },
-    {
-     "min": -30
-    },
-    {
-     "min": 0
-    },
-    {
-     "min": 30
-    },
-    {
-     "min": 60
-    }
-   ]
+   }
   },
   {
    "id": "TM-20240620-050",
@@ -4065,7 +4070,18 @@
      }
     }
    },
-   "serie_50km": null
+   "serie_50km": null,
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2022": false,
+     "2019": true,
+     "2020": false,
+     "2018": false,
+     "2021": true,
+     "2023": true
+    }
+   }
   },
   {
    "id": "TM-20250525-051",
@@ -4316,7 +4332,18 @@
      "f30": 0.444,
      "f40": 0.032
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2024": false,
+     "2022": false,
+     "2023": false,
+     "2021": false,
+     "2019": false,
+     "2018": false
+    }
+   }
   },
   {
    "id": "TM-20250920-052",
@@ -4567,7 +4594,18 @@
      "f30": 0.036,
      "f40": 0.002
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2019": false,
+     "2022": false,
+     "2020": false,
+     "2023": true,
+     "2021": false,
+     "2024": false
+    }
+   }
   },
   {
    "id": "TM-20250920-053",
@@ -4818,7 +4856,18 @@
      "f30": 0.043,
      "f40": 0.0
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2023": true,
+     "2019": false,
+     "2026": false,
+     "2020": false,
+     "2024": false,
+     "2022": false
+    }
+   }
   },
   {
    "id": "TM-20250920-054",
@@ -5069,7 +5118,18 @@
      "f30": 0.358,
      "f40": 0.095
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2019": false,
+     "2024": false,
+     "2023": false,
+     "2021": false,
+     "2022": false,
+     "2026": false
+    }
+   }
   },
   {
    "id": "TM-20260620-055",
@@ -5320,7 +5380,18 @@
      "f30": 0.779,
      "f40": 0.03
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2023": true,
+     "2018": false,
+     "2020": false,
+     "2019": false,
+     "2022": false,
+     "2025": false
+    }
+   }
   },
   {
    "id": "TM-20260718-056",
@@ -5471,7 +5542,18 @@
      }
     }
    },
-   "serie_50km": null
+   "serie_50km": null,
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2023": true,
+     "2018": false,
+     "2024": true,
+     "2021": false,
+     "2025": false,
+     "2022": false
+    }
+   }
   },
   {
    "id": "TM-20260828-072",
@@ -5722,7 +5804,18 @@
      "f30": 0.241,
      "f40": 0.144
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2019": false,
+     "2020": true,
+     "2022": false,
+     "2024": false,
+     "2023": false,
+     "2018": false
+    }
+   }
   },
   {
    "id": "TM-20260828-058",
@@ -5973,7 +6066,18 @@
      "f30": 0.179,
      "f40": 0.092
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2021": false,
+     "2019": false,
+     "2024": false,
+     "2022": false,
+     "2018": false,
+     "2020": false
+    }
+   }
   },
   {
    "id": "TM-20260828-059",
@@ -6224,7 +6328,18 @@
      "f30": 0.397,
      "f40": 0.128
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2022": false,
+     "2019": false,
+     "2018": true,
+     "2024": false,
+     "2021": false,
+     "2020": false
+    }
+   }
   },
   {
    "id": "TM-20260828-060",
@@ -6475,7 +6590,18 @@
      "f30": 0.01,
      "f40": 0.0
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2021": false,
+     "2018": false,
+     "2020": false,
+     "2023": false,
+     "2019": true,
+     "2024": false
+    }
+   }
   },
   {
    "id": "TM-20260829-062",
@@ -6726,7 +6852,18 @@
      "f30": 0.518,
      "f40": 0.315
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2025": false,
+     "2018": false,
+     "2023": false,
+     "2019": false,
+     "2021": false,
+     "2020": false
+    }
+   }
   },
   {
    "id": "TM-20260829-061",
@@ -6977,7 +7114,18 @@
      "f30": 0.144,
      "f40": 0.067
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2022": false,
+     "2021": false,
+     "2020": false,
+     "2025": false,
+     "2023": false,
+     "2019": false
+    }
+   }
   },
   {
    "id": "TM-20260829-063",
@@ -7228,7 +7376,18 @@
      "f30": 0.024,
      "f40": 0.009
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2022": false,
+     "2018": false,
+     "2020": false,
+     "2021": false,
+     "2019": false,
+     "2023": false
+    }
+   }
   },
   {
    "id": "TM-20260829-064",
@@ -7479,7 +7638,18 @@
      "f30": 0.454,
      "f40": 0.12
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2021": false,
+     "2025": false,
+     "2018": false,
+     "2024": false,
+     "2019": false,
+     "2022": false
+    }
+   }
   },
   {
    "id": "TM-20260829-065",
@@ -7730,7 +7900,18 @@
      "f30": 0.465,
      "f40": 0.134
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2025": false,
+     "2019": false,
+     "2018": false,
+     "2023": false,
+     "2022": false,
+     "2021": false
+    }
+   }
   },
   {
    "id": "TM-20260829-066",
@@ -7981,7 +8162,18 @@
      "f30": 0.013,
      "f40": 0.002
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2018": false,
+     "2021": false,
+     "2025": false,
+     "2023": false,
+     "2024": false,
+     "2020": false
+    }
+   }
   },
   {
    "id": "TM-20260829-073",
@@ -8132,7 +8324,18 @@
      }
     }
    },
-   "serie_50km": null
+   "serie_50km": null,
+   "misma_imagen_40_10": {
+    "evento": false,
+    "controles": {
+     "2018": true,
+     "2022": false,
+     "2023": true,
+     "2025": false,
+     "2019": false,
+     "2021": false
+    }
+   }
   },
   {
    "id": "TM-20261021-068",
@@ -8383,7 +8586,18 @@
      "f30": 0.144,
      "f40": 0.008
     }
-   ]
+   ],
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2019": false,
+     "2021": false,
+     "2024": false,
+     "2020": false,
+     "2023": false,
+     "2022": false
+    }
+   }
   },
   {
    "id": "TM-20261022-069",
@@ -8534,7 +8748,18 @@
      }
     }
    },
-   "serie_50km": null
+   "serie_50km": null,
+   "misma_imagen_40_10": {
+    "evento": true,
+    "controles": {
+     "2022": false,
+     "2023": false,
+     "2019": false,
+     "2020": false,
+     "2025": true,
+     "2024": true
+    }
+   }
   }
  ]
 }
