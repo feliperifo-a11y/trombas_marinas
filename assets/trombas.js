@@ -787,6 +787,28 @@ function crearTrombas(L, map, h) {
 
   // ---- Resumen para el público (h.resumen): aviso vigente de la Armada y una frase con el ensamble GFS, siempre el mismo modelo
   let probRes = null;
+  // Topes convectivos observados (GOES-19, canal 13), calculados por MeteoIA con cada barrido. Es una observación:
+  // se muestra junto a cada zona, sin cambiar el nivel de probabilidad del pronóstico.
+  const TOPES_URL = 'https://meteoia.cl/data/topes_trombas.json';
+  let topes = null;
+  async function cargarTopes() {
+    try {
+      const r = await fetch(TOPES_URL + '?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      topes = await r.json();
+    } catch (e) { topes = null; }
+    pintarResumen();
+  }
+  function lineaTopes(z) {
+    if (!topes || !topes.zonas || !topes.zonas[z] || topes.zonas[z].fraccion == null) return '';
+    const edad = (Date.now() - new Date(topes.hora)) / 36e5;
+    if (!(edad < 6)) return '';                                     // más de 6 h sin barrido: no se muestra
+    const f = topes.zonas[z].fraccion, pct = Math.round(f * 100);
+    const hora = new Date(topes.hora).toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false });
+    const txt = f === 0 ? 'sin topes convectivos' : `topes convectivos en ${pct < 1 ? 'menos del 1' : pct} % de la zona`;
+    const tit = 'Puntos de la zona con temperatura de brillo mínima ≤ −40 °C y desviación estándar ≥ 10 °C en 50 km, en el último barrido del canal 13 de ' + (topes.satelite || 'GOES-19') + '. Criterio exploratorio del reanálisis de trombas 2017–2026.';
+    return `<p class="rs-topes${f > 0 ? ' si' : ''}" title="${escH(tit)}"><i></i>Satélite ${escH(hora)}${edad > 1 ? ` (hace ${Math.round(edad)} h)` : ''}: ${escH(txt)}</p>`;
+  }
   async function cargarResumen() {
     if (!h.resumen) return;
     try {
@@ -822,8 +844,8 @@ function crearTrombas(L, map, h) {
     html += `<p class="rs-tit">${escH(frase)}</p><div class="rs-zonas">` + d.areas.map(a => `<div class="rs-z"><div class="rs-zn"><b>${escH(a.id)}</b><span>${escH(NOMBRE_ZONA[a.id] || a.nombre)}</span></div><div class="rs-d">` +
       (dias.every(f => !val(a.id, f))
         ? `<p class="rs-cero">Sin condiciones propicias hasta el ${escH(diaLargo(dias[dias.length - 1]))}</p>`
-        : dias.map(f => { const v = val(a.id, f); return `<button type="button" class="rs-c tr-${claseP(v)}" data-a="${escH(a.id)}" data-f="${f}" title="${v == null ? '' : v + ' % de los escenarios'}"><small>${escH(diaLargo(f))}</small>${escH(v === 0 ? 'Sin condiciones' : nivel(v))}</button>`; }).join('')) + '</div></div>').join('') + '</div>' +
-      `<p class="rs-nota">Estimación automática y experimental con ${d.miembros} escenarios del modelo GFS (NOAA), actualizada el ${escH(fecha(d.generado))}. <b>No es un aviso</b>: los avisos oficiales los emite la Armada en <a href="https://meteoarmada.directemar.cl" target="_blank" rel="noopener">meteoarmada.directemar.cl</a>.</p>`;
+        : dias.map(f => { const v = val(a.id, f); return `<button type="button" class="rs-c tr-${claseP(v)}" data-a="${escH(a.id)}" data-f="${f}" title="${v == null ? '' : v + ' % de los escenarios'}"><small>${escH(diaLargo(f))}</small>${escH(v === 0 ? 'Sin condiciones' : nivel(v))}</button>`; }).join('')) + '</div>' + lineaTopes(a.id) + '</div>').join('') + '</div>' +
+      `<p class="rs-nota">Estimación automática y experimental con ${d.miembros} escenarios del modelo GFS (NOAA), actualizada el ${escH(fecha(d.generado))}.${topes && topes.hora && (Date.now() - new Date(topes.hora)) / 36e5 < 6 ? ' La línea "Satélite" es una observación del canal 13 de GOES-19: topes nubosos fríos y heterogéneos, típicos de celdas convectivas (criterio exploratorio de un reanálisis de 35 trombas 2017–2026).' : ''} <b>No es un aviso</b>: los avisos oficiales los emite la Armada en <a href="https://meteoarmada.directemar.cl" target="_blank" rel="noopener">meteoarmada.directemar.cl</a>.</p>`;
     el.innerHTML = html;
     if (celdaProb && modelo === 'gfs') el.querySelectorAll('.rs-c').forEach(b => b.classList.toggle('sel', b.dataset.a === celdaProb[0] && b.dataset.f === celdaProb[1]));
     el.querySelectorAll('.rs-c').forEach(b => b.onclick = () => {
@@ -835,7 +857,7 @@ function crearTrombas(L, map, h) {
 
   function actualizar() {
     capaCampos.clearLayers(); capaFlechas.clearLayers(); camposM = null; polysM = null; indicesM = null; cargandoI = null;   // relee la corrida nueva
-    cargar(); cargarProb(); cargarAvisos().then(pintarResumen); cargarCampos(); cargarObservadas(); cargarResumen();
+    cargar(); cargarProb(); cargarAvisos().then(pintarResumen); cargarCampos(); cargarObservadas(); cargarResumen(); cargarTopes();
   }
   function ponerZonas(features) {
     zonasGeo = features;
