@@ -13,6 +13,8 @@ que scripts/trombas_monan.py con MONAN:
   - Ingredientes del nomograma de Szilagyi: ΔT = TSM − T850, ΔZ = EL − LCL y viento en 850 hPa.
 Mismo formato que data/trombas.json, con la columna "paso" (tamaño de la celda en grados). Donde existe d02 se usa
 d02 y se descartan las celdas de d01. Se excluyen las celdas de mar a menos de BORDE puntos del contorno.
+"Mar" es agua según XLAND (sin LAKEMASK) y dentro de una zona marítima de data/geo/metarea.json, para que lagunas
+continentales (por ejemplo, Llancanelo en Mendoza) no se cuenten como celdas marinas.
 
 Uso:
     python trombas_wrf.py DIRECTORIO_CORRIDA SALIDA.json [--cada 3]
@@ -33,8 +35,9 @@ from netCDF4 import Dataset
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trombas_indices as ti  # noqa: E402
 from trombas_monan import NIVELES, UMBRAL, MS_A_KT, a_presion, r  # noqa: E402
+import zonas_geo  # noqa: E402
 
-VERSION = 1
+VERSION = 2   # 2: máscara de mar con los polígonos de metarea.json y LAKEMASK (excluye lagunas y lagos)
 BORDE = 6
 ESCALA_ZETA_KM = 36.0
 RD_CP = 287.04 / 1005.7
@@ -85,10 +88,13 @@ def leer(f):
     # Vorticidad relativa del primer nivel (invariante a la rotación de la malla)
     zeta = mf * (np.gradient(V[0], dx, axis=1) - np.gradient(U[0], dy, axis=0))
     n = int(round(ESCALA_ZETA_KM * 1000.0 / dx)) | 1                  # impar: 13 celdas a 3 km, 3 a 12 km
-    zeta = media_caja(zeta, g("XLAND") > 1.5, n)
+    agua = g("XLAND") > 1.5
+    if "LAKEMASK" in d.variables:
+        agua &= g("LAKEMASK") < 0.5
+    zeta = media_caja(zeta, agua, n)
     out = dict(lat=lat, lon=lon, P=P, T=T, RH=RH, Z=Z, U=Ue, V=Ve, hgt=g("HGT"), psfc=g("PSFC"), t2=g("T2"),
                q2=np.maximum(g("Q2"), 1e-8), u10=u10e, v10=v10e, sst=g("SST") if "SST" in d.variables else g("TSK"),
-               mar=g("XLAND") > 1.5, zeta=zeta, dx_km=dx / 1000.0)
+               mar=agua, zeta=zeta, dx_km=dx / 1000.0)
     d.close()
     return out
 
@@ -127,7 +133,7 @@ def main():
         por_t.setdefault(t, {})[dom] = f
     tiempos = sorted(por_t)
     t_ini = tiempos[0]
-    pasos, caja_d02 = [], None
+    pasos, caja_d02, mar_geo = [], None, {}
     for t in tiempos:
         fhr = int(round((t - t_ini).total_seconds() / 3600))
         if fhr % a.cada:
@@ -137,7 +143,9 @@ def main():
         n = {"stp": 0, "hslc": 0, "nst": 0, "puntos": 0}
         for dom in sorted(por_t[t], reverse=True):            # d02 primero
             c = leer(por_t[t][dom])
-            ok = c["mar"].copy()
+            if dom not in mar_geo:                             # la malla no cambia: una vez por dominio
+                mar_geo[dom] = zonas_geo.es_mar(c["lat"], c["lon"])
+            ok = c["mar"] & mar_geo[dom]
             ok[:BORDE, :] = ok[-BORDE:, :] = ok[:, :BORDE] = ok[:, -BORDE:] = False
             if dom == 2:
                 caja_d02 = [float(c["lat"].min()), float(c["lon"].min()), float(c["lat"].max()), float(c["lon"].max())]

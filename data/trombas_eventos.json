@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-17",
+ "actualizado": "2026-12-21",
  "_ayuda": "Trombas marinas y lacustres OBSERVADAS en Chile (no avisos). Une el catálogo científico de Bastías-Curivil et al. (versión 5, hasta mayo de 2025) con registros de prensa de 2021 a 2026 y con la lista en línea del mismo catálogo (tornadoschile.cl, revisada el 2026-11-20), que extiende la numeración CL hasta octubre de 2026. Fecha y hora en hora de Chile; 'hora' nula = la fuente no la da; puede ser un rango. Posición aproximada del lugar, válida para una grilla de 0,25°. 'tipo': marina o lacustre (para calibrar sobre el mar se usan solo las marinas). 'nivel': catalogo = revisada por los analistas del catálogo; confirmada = una autoridad (Armada, Gobernación Marítima, Senapred) la confirma; registro = video o testigos citados por prensa; dudosa = la fuente la pone en duda o no consta que tocara el agua. 'catalogo' = identificador en el catálogo científico. 'toco_tierra' = verdadero si el catálogo la registra además como tornado o la fuente dice que entró a tierra. 'en_aviso' = cae dentro de un aviso del archivo (desde 2025-09). Se incluyen del catálogo las filas con Waterspout = 1 y tres en que el comentario dice que se formaron sobre el agua (CL0046, CL0047, CL0084).",
  "base_cientifica": {
   "cita": "Bastías-Curivil, C., Rondanelli, R., Vicencio, J., Matus, F., Caballero, V., Muñoz, F., Barraza, J., Campos, D., Valenzuela, R., de la Maza, A., Campos, J. y Trobok, I. (2025). Tornadoes and Waterspouts in Chile / Tornados y Trombas en Chile [conjunto de datos]. figshare, versión 5.",
@@ -18,7 +18,8 @@
   "Tromba de Antofagasta del 18-ago-2026: sin hora (antes de las 17:58).",
   "Curanipe, 22-oct-2026: Emol dice que había aviso previo del CMM Talcahuano, pero el aviso archivado terminaba el 21 a las 23:00. Revisar si hubo una extensión que falta en el archivo.",
   "Pichilemu, 18-jul-2026, y Golfo de Penas, 16-mar-2026: el catálogo en línea no publica hora.",
-  "Conseguir el informe final de la Red Geocientífica de Chile sobre el episodio del 28 al 31 de agosto de 2026, si se publica."
+  "Conseguir el informe final de la Red Geocientífica de Chile sobre el episodio del 28 al 31 de agosto de 2026, si se publica.",
+  "Tirúa, 21-dic-2026: confirmar con la autora del video (vía Red Geocientífica de Chile) la hora de captura, el lugar de filmación y la dirección de la toma."
  ],
  "eventos": [
   {
@@ -1651,6 +1652,28 @@
    "urls": [],
    "revisado": "2026-12-17",
    "nota": "Nota del SHIP: \"se observa nube tornádica con tromba marina, a las 2140\", desplazamiento E/SE, formación, desplazamiento y disipación en 20 min. Coordenadas de la nota interpretadas como minutos decimales (46°09,439' S, 75°45,090' W): los \"segundos\" informados superan 59. Hora pendiente: la nota no indica huso; puede ser 21:40 UTC (18:40 hora de Chile), 21:40 hora de Chile (00:40 UTC del 17) o 21:40 hora de zona UTC−5 (23:40 hora de Chile). El satélite no permite resolverla (topes de −5 a −17 °C en todas las opciones). Buque: viento 300° 20 kt, 15,0/13,0 °C, mar 12,0 °C, 1004,0 hPa en ascenso, CL 2 (cúmulos congestos) con base de 300 a 600 m. Reanálisis: calibracion/resultados/caso_CCAL-20261217.json. Sin aviso de trombas vigente para la zona VI."
+  },
+  {
+   "id": "TM-20261221-077",
+   "fecha": "2026-12-21",
+   "hora": null,
+   "lugar": "Frente a la playa La Puntilla, Tirúa",
+   "region": "Biobío",
+   "lat": -38.345,
+   "lon": -73.51,
+   "tipo": "marina",
+   "nivel": "confirmada",
+   "respaldo": "Senapred Biobío (balance municipal) y Red Geocientífica de Chile; video atribuido a Marlina Sáez",
+   "toco_tierra": false,
+   "ef": null,
+   "catalogo": null,
+   "en_aviso": false,
+   "urls": [
+    "https://www.biobiochile.cl/noticias/nacional/region-del-bio-bio/2026/12/21/video-tromba-marina-se-registra-en-las-costas-de-tirua.shtml",
+    "https://www.df.cl/regiones/biobio/senapred-biobio-confirma-conformacion-de-tromba-marina-en-tirua-sin"
+   ],
+   "revisado": "2026-12-21",
+   "nota": "Mañana del 21 de diciembre; hora exacta pendiente (límite superior: publicación de BioBioChile a las 11:23). Sin ingreso a tierra, sin personas afectadas ni daños atribuibles; las voladuras de techumbres de la madrugada corresponden al paso frontal. Zona IV, a unos 3 km del límite con la zona V. Dentro de las áreas del aviso MET013BB 25/PTM, pero anterior al inicio de su vigencia (12:00 hora de Chile, 15:00 UTC); fuera del aviso DMC A703/2026 (La Araucanía a Aysén). Convección somera posfrontal: topes GOES-19 de −7,2 a +3,4 °C en 50 km entre 09:30 y 15:30 UTC, criterio −40/10 en 0 de 46 barridos. MLCAPE 4 a 143 J/kg, STP efectivo −0,06 a 0,00 y SHERBE 0,23 a 0,66 (IFS y GFS, 09 a 15 UTC). Reanálisis: calibracion/resultados/caso_TIRUA-20261221.json."
   }
  ]
 }

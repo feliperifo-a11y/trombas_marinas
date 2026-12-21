@@ -31,8 +31,9 @@ from netCDF4 import Dataset
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trombas_indices as ti  # noqa: E402
+import zonas_geo  # noqa: E402
 
-VERSION = 1
+VERSION = 2   # 2: solo celdas dentro de las zonas marítimas de metarea.json (excluye lagos y agua continental)
 NIVELES = [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150]
 UMBRAL = {"stp": -0.1, "hslc": True, "nst": 1.0}
 MS_A_KT = 1.943844
@@ -94,6 +95,7 @@ def main():
         if "bdyMaskCell" in di.variables:
             bdy = di["bdyMaskCell"][:]
     mar = (g["xland"][0] > 1.5) & (bdy == 0)
+    mar[mar] = zonas_geo.es_mar(lat[mar], lon[mar])     # lagos (Llanquihue, Ranco) y agua de Argentina fuera
     ini_txt = "".join(c.decode() if isinstance(c, bytes) else c for c in np.asarray(g["initial_time"][:]).astype(str)).strip()
     t_ini = datetime.strptime(ini_txt, "%Y-%m-%d_%H:%M:%S")
     g.close()

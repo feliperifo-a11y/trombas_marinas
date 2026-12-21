@@ -5,15 +5,20 @@ El sitio publica solo la corrida vigente; sin este archivo no se puede verificar
 (por ejemplo, la observada por el CCAL el 16 de diciembre de 2026 en la zona VI). Por cada corrida nueva guarda un
 resumen compacto:
   · ensambles (GEFS y ECMWF ENS): porcentaje de miembros por zona, criterio y hora válida, y el resumen por día;
-  · determinísticos (GFS, ECMWF IFS y MONAN): celdas sobre umbral por zona y paso (STP, alto cizalle y CAPE bajo, NST);
+  · determinísticos (GFS, ECMWF IFS, MONAN y WRF propio): celdas sobre umbral por zona y paso (STP, alto cizalle y CAPE bajo,
+    NST). La zona se asigna con los polígonos marítimos de metarea.json, no solo por latitud.
   · topes convectivos observados (GOES-19 canal 13, calculados por MeteoIA): fracción de cada zona por barrido.
 Salida: data/historial_pronosticos/AAAA-MM.json (se agrega; no se reescribe lo ya guardado).
 """
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import zonas_geo  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATA = RAIZ / "data"
@@ -29,11 +34,10 @@ def leer(nombre):
         return None
 
 
-def zona_de(lat):
-    for z, n, s in ZONAS:
-        if s <= lat <= n:
-            return z
-    return None
+def zonas_de(lat, lon):
+    """Zona III a VI de cada celda según los polígonos marítimos de metarea.json (no solo por latitud):
+    una celda en tierra o en agua continental queda sin zona."""
+    return zonas_geo.zona_de(lat, lon, [z for z, _, _ in ZONAS])
 
 
 def ensamble(d):
@@ -48,12 +52,17 @@ def determinista(d):
     if not d or not d.get("pasos"):
         return None
     col = d["columnas"]
-    i_lat, i_stp, i_nst, i_hslc = col.index("lat"), col.index("stp"), col.index("nst"), col.index("hslc")
+    i_lat, i_lon, i_stp, i_nst, i_hslc = (col.index(k) for k in ("lat", "lon", "stp", "nst", "hslc"))
+    todas = {(c[i_lat], c[i_lon]) for p in d["pasos"] for c in p.get("celdas", [])}
+    zona = {}
+    if todas:
+        pts = list(todas)
+        zona = dict(zip(pts, zonas_de([q[0] for q in pts], [q[1] for q in pts])))
     pasos = []
     for p in d["pasos"]:
         n = {z: [0, 0, 0] for z, _, _ in ZONAS}
         for c in p.get("celdas", []):
-            z = zona_de(c[i_lat])
+            z = zona.get((c[i_lat], c[i_lon]))
             if not z:
                 continue
             n[z][0] += c[i_stp] <= d["umbrales"]["stp"]
