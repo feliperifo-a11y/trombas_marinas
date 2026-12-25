@@ -32,7 +32,74 @@
    "dT_sst_t850": 9.85
   }
  },
- "oisst": {},
+ "oisst": {
+  "2026-12-11": {
+   "sst": 15.05,
+   "anom": 3.18,
+   "celda": [
+    -46.125,
+    -75.875
+   ],
+   "dist_km": 10.1,
+   "version": "preliminar",
+   "dT_sst_t850": 9.6
+  },
+  "2026-12-12": {
+   "sst": 14.94,
+   "anom": 3.04,
+   "celda": [
+    -46.125,
+    -75.875
+   ],
+   "dist_km": 10.1,
+   "version": "preliminar",
+   "dT_sst_t850": 9.49
+  },
+  "2026-12-13": {
+   "sst": 14.85,
+   "anom": 2.91,
+   "celda": [
+    -46.125,
+    -75.875
+   ],
+   "dist_km": 10.1,
+   "version": "preliminar",
+   "dT_sst_t850": 9.4
+  },
+  "2026-12-14": {
+   "sst": 15.04,
+   "anom": 3.06,
+   "celda": [
+    -46.125,
+    -75.875
+   ],
+   "dist_km": 10.1,
+   "version": "preliminar",
+   "dT_sst_t850": 9.59
+  },
+  "2026-12-15": {
+   "sst": 14.94,
+   "anom": 2.93,
+   "celda": [
+    -46.125,
+    -75.875
+   ],
+   "dist_km": 10.1,
+   "version": "preliminar",
+   "dT_sst_t850": 9.49
+  },
+  "2026-12-16": {
+   "sst": 14.91,
+   "anom": 2.86,
+   "celda": [
+    -46.125,
+    -75.875
+   ],
+   "dist_km": 10.1,
+   "version": "preliminar",
+   "dT_sst_t850": 9.46
+  }
+ },
  "gfs": "2026121618",
  "t850_punto": 5.45
 }
