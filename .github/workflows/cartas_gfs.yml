@@ -1,0 +1,35 @@
+name: Cartas sinópticas GFS de un caso de tromba
+
+on:
+  workflow_dispatch:
+    inputs:
+      id: {description: "Identificador del caso", required: true}
+      ciclo: {description: "Ciclo GFS AAAAMMDDHH", required: true}
+      plazos: {description: "Plazos en horas, separados por coma", required: false, default: "0,3"}
+      lat: {description: "Latitud del punto", required: true}
+      lon: {description: "Longitud del punto", required: true}
+
+permissions:
+  contents: write
+
+jobs:
+  cartas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install --quiet numpy requests pygrib matplotlib cartopy
+      - name: Cartas
+        run: python calibracion/cartas_gfs.py --ciclo "${{ inputs.ciclo }}" --plazos "${{ inputs.plazos }}" --lat "${{ inputs.lat }}" --lon "${{ inputs.lon }}" --id "${{ inputs.id }}"
+      - name: Guardar resultados
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add calibracion/resultados/cartas_gfs_* || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Caso ${{ inputs.id }}: cartas sinópticas GFS"
+            for i in 1 2 3; do git pull --rebase --autostash --quiet origin main && git push --quiet origin HEAD:main && break; sleep 5; done
+          fi
