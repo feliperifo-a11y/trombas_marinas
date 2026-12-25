@@ -24,7 +24,6 @@ import goes_trombas as G  # noqa: E402
 import cartas_gfs as CG  # noqa: E402
 
 SAL = Path(__file__).resolve().parent / "resultados"
-ERDDAP = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.csv"
 
 
 def listar_sst(bkt, dia):
@@ -84,24 +83,34 @@ def compuesto(dia, caja):
     return {"sst": med, "n": cnt, "lat": lat, "lon": lon, "archivos": n, "satelite": bkt.replace("noaa-goes", "GOES-")}
 
 
+NCEI = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"
+
+
 def oisst(d0, d1, caja):
-    q = (f"?sst[({d0}T12:00:00Z):1:({d1}T12:00:00Z)][(0.0):1:(0.0)][({caja[2]}):1:({caja[3]})][({caja[0]}):1:({caja[1]})],"
-         f"anom[({d0}T12:00:00Z):1:({d1}T12:00:00Z)][(0.0):1:(0.0)][({caja[2]}):1:({caja[3]})][({caja[0]}):1:({caja[1]})]")
-    r = requests.get(ERDDAP + q, timeout=180)
-    if r.status_code != 200:
-        print("OISST:", r.status_code, r.text[:300]); return None
-    import csv
-    filas = list(csv.reader(io.StringIO(r.text)))[2:]
-    out = {}
-    for t, z, la, lo, s, a in filas:
-        out.setdefault(t[:10], []).append((float(la), float(lo), float(s) if s not in ("NaN", "") else np.nan, float(a) if a not in ("NaN", "") else np.nan))
+    """OISST v2.1 diaria (final o preliminar) desde NCEI: TSM y anomalía 1991–2020 en la caja."""
+    import h5py
     res = {}
-    for d, v in out.items():
-        v = np.array(v); las = np.unique(v[:, 0]); los = np.unique(v[:, 1])
-        S = np.full((len(las), len(los)), np.nan); A = S.copy()
-        for la, lo, s, a in v:
-            i = np.searchsorted(las, la); j = np.searchsorted(los, lo); S[i, j] = s; A[i, j] = a
-        res[d] = {"lat": las, "lon": los, "sst": S, "anom": A}
+    d = datetime.strptime(d0, "%Y-%m-%d"); fin = datetime.strptime(d1, "%Y-%m-%d")
+    while d <= fin:
+        for suf in ("", "_preliminary"):
+            url = f"{NCEI}/{d:%Y%m}/oisst-avhrr-v02r01.{d:%Y%m%d}{suf}.nc"
+            r = requests.get(url, headers=G.CAB, timeout=120)
+            if r.status_code == 200:
+                with h5py.File(io.BytesIO(r.content), "r") as h:
+                    lat = h["lat"][:]; lon = h["lon"][:]; lon = np.where(lon > 180, lon - 360, lon)
+                    i = (lat >= caja[2]) & (lat <= caja[3]); j = (lon >= caja[0]) & (lon <= caja[1])
+                    def campo(v):
+                        x = h[v][0, 0][:, j][i].astype(np.float32)
+                        fv = h[v].attrs.get("_FillValue"); sf = float(np.ravel(h[v].attrs.get("scale_factor", [1]))[0]); ao = float(np.ravel(h[v].attrs.get("add_offset", [0]))[0])
+                        if fv is not None: x[x == float(np.ravel(fv)[0])] = np.nan
+                        return x * sf + ao
+                    o = np.argsort(lon[j])
+                    res[d.strftime("%Y-%m-%d")] = {"lat": lat[i], "lon": lon[j][o], "sst": campo("sst")[:, o], "anom": campo("anom")[:, o],
+                                                   "version": "preliminar" if suf else "final"}
+                break
+        else:
+            print("OISST sin archivo para", d.date())
+        d += timedelta(days=1)
     return res
 
 
@@ -133,7 +142,7 @@ def main():
     for d, v in sorted(O.items()):
         LA, LO = np.meshgrid(v["lat"], v["lon"], indexing="ij"); dd = dist_km(LA, LO, P); dd[~np.isfinite(v["sst"])] = 1e9
         i = np.unravel_index(dd.argmin(), dd.shape)
-        res["oisst"][d] = {"sst": round(float(v["sst"][i]), 2), "anom": round(float(v["anom"][i]), 2), "celda": [float(LA[i]), float(LO[i])], "dist_km": round(float(dd[i]), 1)}
+        res["oisst"][d] = {"sst": round(float(v["sst"][i]), 2), "anom": round(float(v["anom"][i]), 2), "celda": [float(LA[i]), float(LO[i])], "dist_km": round(float(dd[i]), 1), "version": v["version"]}
     print("OISST", res["oisst"])
     CG.CAMPOS = [r":TMP:850 mb:"]; CG.CAJA = (caja_o[0], caja_o[1], caja_o[2], caja_o[3])
     D = CG.leer(CG.bajar(o.gfs, 0)); T850 = D["t_850"] - 273.15; glat, glon = D["lat"], D["lon"]
