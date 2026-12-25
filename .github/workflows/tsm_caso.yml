@@ -1,0 +1,35 @@
+name: Temperatura del mar de un caso de tromba (GOES SST, OISST y GFS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      id: {description: "Identificador del caso", required: true}
+      lat: {description: "Latitud", required: true}
+      lon: {description: "Longitud", required: true}
+      fecha: {description: "Fecha del evento AAAA-MM-DD", required: true}
+      gfs: {description: "Ciclo GFS para T850 (AAAAMMDDHH)", required: true}
+
+permissions:
+  contents: write
+
+jobs:
+  tsm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install --quiet numpy scipy requests h5py pyproj fsspec aiohttp pygrib matplotlib cartopy
+      - name: TSM
+        run: python calibracion/tsm_caso.py --id "${{ inputs.id }}" --lat "${{ inputs.lat }}" --lon "${{ inputs.lon }}" --fecha "${{ inputs.fecha }}" --gfs "${{ inputs.gfs }}"
+      - name: Guardar resultados
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add calibracion/resultados/tsm_* || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Caso ${{ inputs.id }}: temperatura del mar"
+            for i in 1 2 3; do git pull --rebase --autostash --quiet origin main && git push --quiet origin HEAD:main && break; sleep 5; done
+          fi
