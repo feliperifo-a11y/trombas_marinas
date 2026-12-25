@@ -20,7 +20,7 @@
   "Pichilemu, 18-jul-2026, y Golfo de Penas, 16-mar-2026: el catálogo en línea no publica hora.",
   "Conseguir el informe final de la Red Geocientífica de Chile sobre el episodio del 28 al 31 de agosto de 2026, si se publica.",
   "Tirúa, 21-dic-2026: confirmar con la autora del video (vía Red Geocientífica de Chile) la hora de captura, el lugar de filmación y la dirección de la toma.",
-  "Coliumo y Pingueral, 25-dic-2026: hora de cada tromba, posición del observador y lugar del ingreso a tierra (videos originales)."
+  "Coliumo y Pingueral, 25-dic-2026: posición del observador, lugar del ingreso a tierra y ubicación de la tromba vista desde San Pedro de la Paz (12:24) (videos originales)."
  ],
  "eventos": [
   {
@@ -1679,7 +1679,7 @@
   {
    "id": "TM-20261225-078",
    "fecha": "2026-12-25",
-   "hora": null,
+   "hora": "09:50-09:55",
    "lugar": "Bahía de Coliumo, frente a Pudá y al norte de playa Pingueral (Tomé)",
    "region": "Biobío",
    "lat": -36.515,
@@ -1687,7 +1687,7 @@
    "tipo": "marina",
    "nivel": "confirmada",
    "cantidad": "3",
-   "respaldo": "Senapred Biobío y RedGeoChile; videos de MegaTiempo (Mauricio Friz, desde Coliumo) y de \"Emergencia Tomé Chile 1\"",
+   "respaldo": "Senapred Biobío y RedGeoChile; videos de MegaTiempo (Mauricio Friz, desde Coliumo) y de \"Emergencia Tomé Chile 1\"; horas por comunicación directa de RedGeoChile",
    "toco_tierra": true,
    "ef": null,
    "catalogo": null,
@@ -1699,7 +1699,7 @@
     "https://www.meganoticias.cl/nacional/539472-registran-tres-trombas-marinas-en-dichato-video-25-12-2026.html"
    ],
    "revisado": "2026-12-25",
-   "nota": "Mañana del 25 de diciembre; horas pendientes (primer reporte de prensa a las 12:20 hora de Chile). Tres trombas sucesivas desplazadas del NNO al SSE hacia el norte de playa Pingueral; una tocó tierra unos segundos, sin daños informados. Dentro del aviso MET013BB 25/PTM. Convección posfrontal bajo vaguada fría en altura (−21 a −23 °C en 500 hPa). Topes GOES-19 de hasta −38,4 °C en 50 km (13:30 UTC); criterio −40/10 en 0 de 46 barridos y −35/8 en 19. STP 0 y SHERBE 0,40 a 0,60 (IFS y GFS). WRF y MONAN marcaron NST > 1 a 2–20 km a las 15 UTC. Reanálisis: calibracion/resultados/caso_PINGUERAL-20261225.json."
+   "nota": "Tres trombas entre las 09:50 y las 09:55 hora de Chile (12:50 a 12:55 UTC), según RedGeoChile. La misma fuente informó una tromba vista desde San Pedro de la Paz a las 12:24 y un embudo sobre Concepción a las 12:40. Tres trombas sucesivas desplazadas del NNO al SSE hacia el norte de playa Pingueral; una tocó tierra unos segundos, sin daños informados. Dentro del aviso MET013BB 25/PTM. Convección posfrontal bajo vaguada fría en altura (−21 a −23 °C en 500 hPa). Topes GOES-19 de −36,6 °C con desviación de 11,7 °C en 50 km a las 12:50 UTC (máximo −38,4 °C a las 13:30); criterio −40/10 en 0 de 46 barridos y −35/8 en 19. STP 0 y SHERBE 0,40 a 0,60 (IFS y GFS). WRF y MONAN marcaron NST > 1 a 2–20 km a las 15 UTC. Reanálisis: calibracion/resultados/caso_PINGUERAL-20261225.json. Mar anómalamente cálido (18,8 a 19,1 °C, unos +3 °C; GOES-19 y OISST)."
   }
  ]
 }
