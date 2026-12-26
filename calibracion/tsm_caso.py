@@ -184,6 +184,10 @@ def main():
     fig.suptitle(f"Temperatura superficial del mar · {o.id}", fontsize=12); fig.tight_layout()
     fig.savefig(SAL / f"tsm_{o.id}.png", dpi=130); plt.close(fig)
     (SAL / f"tsm_{o.id}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
+    if comps:   # compuestos GOES a 2 km, para forzar el WRF en bahías (tsm_satelital_wrf.py --goes)
+        np.savez_compressed(SAL / f"goes_sst_{o.id}.npz", **{f"sst_{d.replace('-', '')}": c["sst"].astype(np.float32) for d, c in comps.items()},
+                            **{f"n_{d.replace('-', '')}": c["n"].astype(np.int16) for d, c in comps.items()},
+                            lat=next(iter(comps.values()))["lat"], lon=next(iter(comps.values()))["lon"])
     print(json.dumps(res, ensure_ascii=False))
 
 

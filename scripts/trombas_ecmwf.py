@@ -111,7 +111,7 @@ def main():
             idx = np.where(f_stp | f_sh | f_ns)[0]
             celdas = [[r(la[i], 2), r(lo[i], 2), r(stp[i], 2), r(sh[i], 2), r(ns[i], 2),
                        r(q["dT"][i], 1), r(q["dZ"][i], 1), r(q["w850"][i], 0), r(q["mlcape"][i], 0), r(q["srh500"][i], 0),
-                       r(q["ebsmu"][i] * MS_A_KT, 0), r(q["mucape"][i], 0), r(q["vgp"][i], 2), r(q["mllcl"][i], 0), int(bool(q["hslc"][i]))] for i in idx]
+                       r(q["ebsmu"][i] * MS_A_KT, 0), r(q["mucape"][i], 0), r(q["vgp"][i], 2), r(q["mllcl"][i], 0), int(bool(q["hslc"][i])), r(q["mlcin"][i], 0)] for i in idx]
             pasos.append({"fhr": fhr, "valida": (c + timedelta(hours=fhr)).strftime("%Y-%m-%dT%H:%MZ"),
                           "extremos": {"stp": r(np.nanmin(stp), 2), "sherbe": r(np.nanmax(sh), 2), "nst": r(np.nanmax(ns), 2),
                                        "vgp": r(np.nanmax(q["vgp"]), 2), "dT": r(np.nanmax(q["dT"]), 1)},
@@ -129,7 +129,7 @@ def main():
     salida = {"version": VERSION, "modelo": "ecmwf", "corrida": tag, "generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "fuente": "ECMWF IFS 0,25° (datos abiertos, CC-BY-4.0)", "dominio": [SUR, OESTE, NORTE, ESTE], "paso_grilla": 0.25,
               "umbrales": UMBRAL, "solo_oceano": True, "completo": True, "errores": errores[:8],
-              "columnas": ["lat", "lon", "stp", "sherbe", "nst", "dT", "dZ_km", "w850_kt", "mlcape", "srh500", "ebsmu_kt", "mucape", "vgp", "mllcl", "hslc"],
+              "columnas": ["lat", "lon", "stp", "sherbe", "nst", "dT", "dZ_km", "w850_kt", "mlcape", "srh500", "ebsmu_kt", "mucape", "vgp", "mllcl", "hslc", "mlcin"],
               "pasos": pasos}
     SALIDA.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Trombas ECMWF: corrida {tag}, {len(pasos)} plazos, {time.time() - t0:.0f} s")

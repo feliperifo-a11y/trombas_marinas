@@ -47,6 +47,7 @@ function crearTrombas(L, map, h) {
     ninguno: { nombre: 'Sin campo' },
     viento: { nombre: 'Viento 10 m', uni: 'kt', dec: 0, esc: [[0, '#1b2f52'], [5, '#1f5a7a'], [10, '#2a9d8f'], [15, '#8ac926'], [20, '#f6d36b'], [25, '#f29a3b'], [30, '#d9482b'], [40, '#a01a5a']] },
     t2: { nombre: 'Temperatura 2 m', uni: '°C', dec: 1, esc: [[-10, '#2f5fbf'], [0, '#5aa9e6'], [5, '#9bd6e8'], [10, '#e8f1d4'], [15, '#f6d36b'], [20, '#f29a3b'], [25, '#d9482b'], [30, '#8f1d2c']] },
+    cin: { nombre: 'CIN', uni: 'J/kg', dec: 0, indice: true, esc: [[-300, '#5b1a3a'], [-200, '#a01a5a'], [-100, '#d9482b'], [-50, '#f29a3b'], [-25, '#f6d36b'], [-10, '#8ac926'], [-1, '#2a9d8f'], [0, '#1b2f52']] },
     cape: { nombre: 'CAPE', uni: 'J/kg', dec: 0, esc: [[0, '#1b2f52'], [100, '#1f5a7a'], [250, '#2a9d8f'], [500, '#8ac926'], [1000, '#f6d36b'], [1500, '#f29a3b'], [2000, '#d9482b'], [3000, '#8f1d2c']] },
     precip: { nombre: 'Precipitación', uni: 'mm', dec: 1, min: 0.1, esc: [[0.1, '#cfe8f3'], [1, '#7fc8e8'], [5, '#2f8fd1'], [10, '#2a9d8f'], [20, '#8ac926'], [40, '#f6d36b'], [60, '#d9482b']] },
   };
@@ -482,7 +483,7 @@ function crearTrombas(L, map, h) {
         .bindPopup(`<div class="pp"><div class="ppT">${dm(c[0], 'N', 'S')} · ${dm(c[1], 'E', 'W')}</div><table>` +
           `<tr><th>Válido</th><td>${escH(horaChile(p.valida))}</td></tr>` +
           `<tr><th>STP (HS)</th><td>${nf(c[i.stp], 2)}</td></tr><tr><th>SHERBE</th><td>${nf(c[i.sherbe], 2)}</td></tr><tr><th>Alto cizalle, CAPE bajo</th><td>${c[i.hslc] ? 'sí' : 'no'}</td></tr><tr><th>NST</th><td>${nf(c[i.nst], 2)}</td></tr><tr><th>VGP</th><td>${nf(c[i.vgp], 2)} m/s²</td></tr><tr><th>Base de nube (LCL)</th><td>${nf(c[i.mllcl], 0)} m</td></tr><tr><th>MUCAPE</th><td>${nf(c[i.mucape], 0)} J/kg</td></tr>` +
-          `<tr><th>MLCAPE</th><td>${nf(c[i.mlcape], 0)} J/kg</td></tr><tr><th>SRH 0–500 m</th><td>${nf(c[i.srh500], 0)} m²/s²</td></tr><tr><th>Cizalle efectivo</th><td>${nf(c[i.ebsmu_kt], 0)} kt</td></tr>` +
+          `<tr><th>MLCAPE</th><td>${nf(c[i.mlcape], 0)} J/kg</td></tr>${i.mlcin != null ? `<tr><th>CIN (capa mezclada)</th><td>${nf(c[i.mlcin], 0)} J/kg</td></tr>` : ''}<tr><th>SRH 0–500 m</th><td>${nf(c[i.srh500], 0)} m²/s²</td></tr><tr><th>Cizalle efectivo</th><td>${nf(c[i.ebsmu_kt], 0)} kt</td></tr>` +
           `<tr><th>ΔT (TSM − T850)</th><td>${nf(c[i.dT])} °C</td></tr><tr><th>ΔZ (EL − LCL)</th><td>${nf(c[i.dZ_km])} km</td></tr><tr><th>Viento 850 hPa</th><td>${nf(c[i.w850_kt], 0)} kt</td></tr></table></div>`)
         .addTo(grupo);
     }
@@ -514,13 +515,19 @@ function crearTrombas(L, map, h) {
   function valorM(k, t, i) {
     const C = camposM.campos;
     if (k === 'viento') { const u = C.u10.datos[t][i], v = C.v10.datos[t][i]; return u == null || v == null ? null : Math.hypot(u, v); }
+    if (k === 'cin') {   // CIN de la parcela de capa mezclada, desde los índices de trombas (solo celdas de mar con MLCAPE > 0)
+      const I = indicesM; if (!I || I._col.mlcin == null || !I._pos.has(i)) return null;
+      const pl = I.plazos.find(x => x.fhr === camposM.plazos[t].fhr); if (!pl) return null;
+      const k2 = I._pos.get(i), cape = pl.datos[I._col.mlcape][k2], cin = pl.datos[I._col.mlcin][k2];
+      return cape == null || cin == null || cape <= 0 ? null : cin / I.escala[I._col.mlcin];
+    }
     const m = { t2: 't2', cape: 'cape', precip: 'precip' }[k], a = C[m].datos[t][i];
     return a == null ? null : a / C[m].esc;
   }
   function leyendaM() {
     const c = CAMPOS_M[campoSel];
     if (!c.esc) { cley.innerHTML = ''; return; }
-    cley.innerHTML = `<div class="mar-ley" style="flex-wrap:wrap;gap:2px 0"><span style="width:100%">${escH(c.nombre)} (${escH(c.uni)}) · MONAN, celdas de 3 a 12 km${camposM ? ' · ' + escH(horaChile(camposM.plazos[plazoM()].valida)) : ''}${camposM && camposM._sinDato ? ' · <b>sin dato en este plazo</b>' : ''}</span>` +
+    cley.innerHTML = `<div class="mar-ley" style="flex-wrap:wrap;gap:2px 0"><span style="width:100%">${escH(c.nombre)} (${escH(c.uni)}) · MONAN, celdas de 3 a 12 km${c.indice ? ' · solo mar, donde hay MLCAPE; 0 = sin inhibición' : ''}${camposM ? ' · ' + escH(horaChile(camposM.plazos[plazoM()].valida)) : ''}${camposM && camposM._sinDato ? ' · <b>sin dato en este plazo</b>' : ''}</span>` +
       c.esc.map(([v, col]) => `<span><i style="background:${col}"></i>${String(v).replace('.', ',')}</span>`).join('') + '</div>';
   }
   async function cargarCampos() {
@@ -594,6 +601,7 @@ function crearTrombas(L, map, h) {
         fila('Alto cizalle, CAPE bajo', mark(hs ? 'sí' : 'no', !!hs)) + fila('NST', mark(nf(ns, 2), ns != null && ns > 1)) +
         fila('VGP', nf(g('vgp'), 2) + ' m/s²') + fila('Base de nube (LCL)', nf(g('mllcl'), 0) + ' m') +
         fila('MUCAPE', nf(g('mucape'), 0) + ' J/kg') + fila('MLCAPE', nf(g('mlcape'), 0) + ' J/kg') +
+        (I._col.mlcin != null ? fila('CIN (capa mezclada)', nf(g('mlcin'), 0) + ' J/kg') : '') +
         fila('SRH 0–500 m', nf(g('srh500'), 0) + ' m²/s²') + fila('Cizalle efectivo', nf(g('ebsmu_kt'), 0) + ' kt') +
         fila('ΔT (TSM − T850)', nf(g('dT'), 1) + ' °C') + fila('ΔZ (EL − LCL)', nf(g('dZ_km'), 1) + ' km') +
         fila('Viento 850 hPa', nf(g('w850_kt'), 0) + ' kt');
@@ -673,6 +681,7 @@ function crearTrombas(L, map, h) {
     campoSel = b.dataset.c;
     try { localStorage.setItem('trombasCampoMonan', campoSel); } catch (e) {}
     cajaCampos.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b));
+    if (CAMPOS_M[campoSel].indice && !indicesM) cargarIndices().then(() => pintarCampo());
     pintarCampo();
   });
 

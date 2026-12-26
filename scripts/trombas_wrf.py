@@ -162,7 +162,7 @@ def main():
                 filas.append([r(la[i], 3), r(lo[i], 3), r(q["stp"][i], 2), r(q["sherbe"][i], 2), r(q["nst"][i], 2),
                               r(q["dT"][i], 1), r(q["dZ"][i], 1), r(q["w850"][i], 0), r(q["mlcape"][i], 0),
                               r(q["srh500"][i], 0), r(q["ebsmu"][i] * MS_A_KT, 0), r(q["mucape"][i], 0),
-                              r(q["vgp"][i], 2), r(q["mllcl"][i], 0), int(bool(q["hslc"][i])), r(paso, 3)])
+                              r(q["vgp"][i], 2), r(q["mllcl"][i], 0), int(bool(q["hslc"][i])), r(paso, 3), r(q["mlcin"][i], 0)])
             for k, src in (("stp", q["stp"]), ("sherbe", q["sherbe"]), ("nst", q["nst"]), ("vgp", q["vgp"]), ("dT", q["dT"])):
                 ext[k].append(src)
             n["stp"] += int(f_stp.sum()); n["hslc"] += int(f_sh.sum()); n["nst"] += int(f_ns.sum()); n["puntos"] += int(ok.sum())
@@ -181,7 +181,7 @@ def main():
            "dominio_fino": [r(v, 2) for v in caja_d02] if caja_d02 else None,
            "umbrales": UMBRAL, "solo_oceano": True, "completo": True, "errores": [],
            "columnas": ["lat", "lon", "stp", "sherbe", "nst", "dT", "dZ_km", "w850_kt", "mlcape", "srh500", "ebsmu_kt",
-                        "mucape", "vgp", "mllcl", "hslc", "paso"],
+                        "mucape", "vgp", "mllcl", "hslc", "paso", "mlcin"],
            "pasos": pasos}
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

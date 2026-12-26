@@ -106,7 +106,7 @@ def main():
     pasos = []
     # Índices de todas las celdas de mar, por plazo (enteros escalados para que el archivo sea liviano)
     COL_P = [("stp", 100), ("sherbe", 100), ("nst", 100), ("vgp", 100), ("mlcape", 1), ("mucape", 1), ("srh500", 1),
-             ("ebsmu_kt", 1), ("dT", 10), ("dZ_km", 10), ("w850_kt", 1), ("mllcl", 1), ("hslc", 1)]
+             ("ebsmu_kt", 1), ("dT", 10), ("dZ_km", 10), ("w850_kt", 1), ("mllcl", 1), ("hslc", 1), ("mlcin", 1)]
     puntos = []
     for f in hist:
         d = Dataset(f)
@@ -156,10 +156,10 @@ def main():
         celdas = [[r(la[i], 3), r(lo[i], 3), r(stp[i], 2), r(sh[i], 2), r(ns[i], 2),
                    r(q["dT"][i], 1), r(q["dZ"][i], 1), r(q["w850"][i], 0), r(q["mlcape"][i], 0), r(q["srh500"][i], 0),
                    r(q["ebsmu"][i] * MS_A_KT, 0), r(q["mucape"][i], 0), r(q["vgp"][i], 2), r(q["mllcl"][i], 0),
-                   int(bool(q["hslc"][i])), r(pa[i], 3)] for i in idx]
+                   int(bool(q["hslc"][i])), r(pa[i], 3), r(q["mlcin"][i], 0)] for i in idx]
         cols = {"stp": stp, "sherbe": sh, "nst": ns, "vgp": q["vgp"], "mlcape": q["mlcape"], "mucape": q["mucape"],
                 "srh500": q["srh500"], "ebsmu_kt": q["ebsmu"] * MS_A_KT, "dT": q["dT"], "dZ_km": q["dZ"],
-                "w850_kt": q["w850"], "mllcl": q["mllcl"], "hslc": q["hslc"].astype(float)}
+                "w850_kt": q["w850"], "mllcl": q["mllcl"], "hslc": q["hslc"].astype(float), "mlcin": q["mlcin"]}
         puntos.append({"fhr": fhr, "valida": valida.strftime("%Y-%m-%dT%H:%MZ"),
                        "datos": [[None if not np.isfinite(v) else int(round(float(v) * e)) for v in cols[c]] for c, e in COL_P]})
         pasos.append({"fhr": fhr, "valida": valida.strftime("%Y-%m-%dT%H:%MZ"),
@@ -179,7 +179,7 @@ def main():
            "circulo": {"lat": -37.0, "lon": -73.3, "radio_km": 450, "fino_km": 70},
            "umbrales": UMBRAL, "solo_oceano": True, "completo": True, "errores": [],
            "columnas": ["lat", "lon", "stp", "sherbe", "nst", "dT", "dZ_km", "w850_kt", "mlcape", "srh500", "ebsmu_kt",
-                        "mucape", "vgp", "mllcl", "hslc", "paso"],
+                        "mucape", "vgp", "mllcl", "hslc", "paso", "mlcin"],
            "pasos": pasos}
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
