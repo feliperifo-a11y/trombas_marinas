@@ -99,12 +99,13 @@ class Exportador:
                 self.sst = interpolar(self.campo, self.lat, self.lon)
         s = self.sel
         g = lambda k: np.asarray(q[k], float)[s]  # noqa: E731
+        t850 = g("t850"); t850 = np.where(t850 > 150, t850 - 273.15, t850)   # el motor de índices la entrega en K
         col = {"stp": g("stp"), "sherbe": g("sherbe"), "nst": g("nst"), "vgp": g("vgp"), "hslc": g("hslc"),
                "mlcape": g("mlcape"), "mucape": g("mucape"), "mlcape3": g("mlcape3"), "mlcin": g("mlcin"), "mllcl": g("mllcl"),
                "srh500": g("srh500"), "ebsmu_kt": g("ebsmu") * MS_A_KT, "shr01_kt": g("shr01") * MS_A_KT,
-               "bwd06_kt": g("bwd06") * MS_A_KT, "lr01": g("lr01"), "t850": g("t850"), "w850_kt": g("w850"),
+               "bwd06_kt": g("bwd06") * MS_A_KT, "lr01": g("lr01"), "t850": t850, "w850_kt": g("w850"),
                "dZ_km": g("dZ"), "dT": g("dT"),
-               "dT_oisst": (self.sst - g("t850")) if self.sst is not None else np.full(s.size, np.nan)}
+               "dT_oisst": (self.sst - t850) if self.sst is not None else np.full(s.size, np.nan)}
         datos = [[None if not np.isfinite(v) else int(round(float(v) * e)) for v in col[c]] for c, e in COLUMNAS]
         self.plazos.append({"fhr": int(fhr), "valida": valida, "datos": datos})
 

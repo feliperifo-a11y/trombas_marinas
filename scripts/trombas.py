@@ -26,7 +26,7 @@ import trombas_indices as ti  # noqa: E402
 import indices_costa as ic  # noqa: E402
 
 SALIDA = Path(__file__).resolve().parent.parent / "data" / "trombas.json"
-VERSION = 3   # 3: CIN en las celdas y archivo de índices costeros completos
+VERSION = 4   # 4: T850 en °C en los índices costeros; 3: CIN en las celdas y archivo de índices costeros completos
 CAB = {"User-Agent": "dashboard-meteo-publico/1.0 (trombas GFS)"}
 NORTE, SUR, OESTE, ESTE = -20, -56, -85, -68
 NIVELES = [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150]
