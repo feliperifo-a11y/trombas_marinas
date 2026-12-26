@@ -4,7 +4,7 @@
 Fuentes (sin cuenta ni clave):
   · GOES-19/16 ABI L2 SSTF (2 km, horaria, solo cielo despejado): compuestos diarios por mediana de los píxeles de
     calidad buena (DQF = 0), leídos por rango de bytes desde el repositorio público de AWS.
-  · NOAA OISST v2.1 (0,25°, diaria) y su anomalía respecto de 1991–2020, vía ERDDAP de NOAA CoastWatch.
+  · NOAA OISST v2.1 (0,25°, diaria) y su anomalía respecto de 1971–2000 (climatología OI.v2), desde NCEI.
   · Temperatura en 850 hPa del análisis GFS 0,25° (AWS) para la diferencia mar–aire (TSM − T850).
 Uso: python calibracion/tsm_caso.py --id PINGUERAL-20261225 --lat -36.52 --lon -72.92 --fecha 2026-12-25 --gfs 2026122512
 """
@@ -87,7 +87,7 @@ NCEI = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpola
 
 
 def oisst(d0, d1, caja):
-    """OISST v2.1 diaria (final o preliminar) desde NCEI: TSM y anomalía 1991–2020 en la caja."""
+    """OISST v2.1 diaria (final o preliminar) desde NCEI: TSM y anomalía (base 1971–2000) en la caja."""
     import h5py
     res = {}
     d = datetime.strptime(d0, "%Y-%m-%d"); fin = datetime.strptime(d1, "%Y-%m-%d")
@@ -169,7 +169,7 @@ def main():
     dO = sorted(O)[-1] if O else None
     ax = axs[1, 0]
     if dO:
-        v = O[dO]; base(ax, caja_o, f"OISST v2.1: anomalía {dO} (base 1991–2020)")
+        v = O[dO]; base(ax, caja_o, f"OISST v2.1: anomalía {dO} (base 1971–2000)")
         im = ax.pcolormesh(v["lon"], v["lat"], v["anom"], cmap="RdBu_r", vmin=-3, vmax=3, transform=pc, shading="auto")
         cs = ax.contour(v["lon"], v["lat"], v["sst"], levels=np.arange(10, 22, 1), colors="k", linewidths=0.5, transform=pc); ax.clabel(cs, fmt="%d", fontsize=7)
         plt.colorbar(im, ax=ax, shrink=0.8, label="anomalía (°C); contornos: TSM")
