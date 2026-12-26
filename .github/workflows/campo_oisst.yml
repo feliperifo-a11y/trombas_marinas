@@ -1,0 +1,31 @@
+name: Campo OISST para forzar el WRF
+
+on:
+  workflow_dispatch:
+    inputs:
+      id: {description: "Identificador", required: true}
+      fechas: {description: "Fechas AAAA-MM-DD separadas por coma", required: true}
+      caja: {description: "O,E,S,N", required: false, default: "-92,-60,-62,-10"}
+
+permissions:
+  contents: write
+
+jobs:
+  oisst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install --quiet numpy requests h5py
+      - run: python calibracion/campo_oisst.py --fechas "${{ inputs.fechas }}" --caja "${{ inputs.caja }}" --id "${{ inputs.id }}"
+      - name: Guardar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add calibracion/resultados/oisst_campo_* || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Campo OISST ${{ inputs.id }}"
+            for i in 1 2 3; do git pull --rebase --autostash --quiet origin main && git push --quiet origin HEAD:main && break; sleep 5; done
+          fi
