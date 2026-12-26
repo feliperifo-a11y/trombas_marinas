@@ -3,3 +3,4 @@ requests>=2.31
 shapely>=2.0
 pygrib
 eccodes
+h5py>=3.10
