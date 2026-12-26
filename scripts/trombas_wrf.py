@@ -36,6 +36,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trombas_indices as ti  # noqa: E402
 from trombas_monan import NIVELES, UMBRAL, MS_A_KT, a_presion, r  # noqa: E402
 import zonas_geo  # noqa: E402
+try:
+    import indices_costa as ic  # noqa: E402
+except Exception as e:  # sin el módulo se publica igual el resto
+    ic = None; print(f"  (sin índices costeros completos: {e})")
 
 VERSION = 2   # 2: máscara de mar con los polígonos de metarea.json y LAKEMASK (excluye lagunas y lagos)
 BORDE = 6
@@ -122,6 +126,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("corrida"); ap.add_argument("salida")
     ap.add_argument("--cada", type=int, default=3, help="horas entre plazos procesados")
+    ap.add_argument("--archivo", default=None, help="carpeta del archivo comprimido por corrida (por defecto, junto a la corrida)")
     a = ap.parse_args()
     corrida, salida = Path(a.corrida), Path(a.salida)
     arch = sorted(glob.glob(str(corrida / "wrfout_d0*")))
@@ -134,6 +139,14 @@ def main():
     tiempos = sorted(por_t)
     t_ini = tiempos[0]
     pasos, caja_d02, mar_geo = [], None, {}
+    exp, malla = None, None
+    if ic is not None:
+        try:
+            exp = ic.Exportador("wrf", t_ini.strftime("%Y-%m-%dT%HZ"),
+                                "WRF 4.8.1 ARW propio (MeteoIA), d02 3 km y d01 12 km llevados a la malla de 0,25°",
+                                destino=salida.parent, archivo_dir=a.archivo or (corrida.parent / "archivo_indices"))
+        except Exception as e:
+            print(f"  (sin índices costeros completos: {e})")
     for t in tiempos:
         fhr = int(round((t - t_ini).total_seconds() / 3600))
         if fhr % a.cada:
@@ -141,6 +154,7 @@ def main():
         filas = []
         ext = {"stp": [], "sherbe": [], "nst": [], "vgp": [], "dT": []}
         n = {"stp": 0, "hslc": 0, "nst": 0, "puntos": 0}
+        todo = {}                                              # índices de todas las celdas, para la malla de 0,25°
         for dom in sorted(por_t[t], reverse=True):            # d02 primero
             c = leer(por_t[t][dom])
             if dom not in mar_geo:                             # la malla no cambia: una vez por dominio
@@ -163,6 +177,11 @@ def main():
                               r(q["dT"][i], 1), r(q["dZ"][i], 1), r(q["w850"][i], 0), r(q["mlcape"][i], 0),
                               r(q["srh500"][i], 0), r(q["ebsmu"][i] * MS_A_KT, 0), r(q["mucape"][i], 0),
                               r(q["vgp"][i], 2), r(q["mllcl"][i], 0), int(bool(q["hslc"][i])), r(paso, 3), r(q["mlcin"][i], 0)])
+            if exp is not None:
+                for k in ("stp", "sherbe", "nst", "vgp", "hslc", "mlcape", "mucape", "mlcape3", "mlcin", "mllcl", "srh500",
+                          "ebsmu", "shr01", "bwd06", "lr01", "t850", "w850", "dZ", "dT"):
+                    todo.setdefault(k, []).append(np.asarray(q[k], float))
+                todo.setdefault("_la", []).append(la); todo.setdefault("_lo", []).append(lo)
             for k, src in (("stp", q["stp"]), ("sherbe", q["sherbe"]), ("nst", q["nst"]), ("vgp", q["vgp"]), ("dT", q["dT"])):
                 ext[k].append(src)
             n["stp"] += int(f_stp.sum()); n["hslc"] += int(f_sh.sum()); n["nst"] += int(f_ns.sum()); n["puntos"] += int(ok.sum())
@@ -173,6 +192,19 @@ def main():
                       "extremos": {"stp": r(np.nanmin(cat["stp"]), 2), "sherbe": r(np.nanmax(cat["sherbe"]), 2),
                                    "nst": r(np.nanmax(cat["nst"]), 2), "vgp": r(np.nanmax(cat["vgp"]), 2), "dT": r(np.nanmax(cat["dT"]), 1)},
                       "n": n, "celdas": filas})
+        if exp is not None and todo:
+            try:
+                qq = {k: np.concatenate(v) for k, v in todo.items()}
+                if malla is None:                              # puntos de 0,25° que el WRF cubre (fijos en la corrida)
+                    mla, mlo, mz = ic.malla_costa()
+                    _, cnt = ic.agregar_a_malla(qq, qq["_la"], qq["_lo"], mla, mlo)
+                    m = cnt >= 2
+                    malla = (mla[m], mlo[m], [z for z, k in zip(mz, m) if k])
+                    exp.fijar_puntos(*malla)
+                ag, _ = ic.agregar_a_malla(qq, qq["_la"], qq["_lo"], malla[0], malla[1])
+                exp.agregar(fhr, t.strftime("%Y-%m-%dT%H:%MZ"), ag, malla[0], malla[1])
+            except Exception as e:
+                print(f"  (índices costeros +{fhr} h: {e})"); exp = None
         print(f"  +{fhr:02d} h: STP mín {np.nanmin(cat['stp']):.2f} · SHERBE máx {np.nanmax(cat['sherbe']):.2f} · "
               f"NST máx {np.nanmax(cat['nst']):.2f} · {len(filas)} celdas sobre umbral de {n['puntos']}")
     out = {"version": VERSION, "corrida": t_ini.strftime("%Y-%m-%dT%HZ"),
@@ -186,6 +218,11 @@ def main():
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"WRF: {len(pasos)} plazos → {salida} ({os.path.getsize(salida) / 1e3:.0f} kB)")
+    if exp is not None and exp.plazos:
+        try:
+            exp.guardar()
+        except Exception as e:
+            print(f"  (no se guardaron los índices costeros: {e})")
 
 
 if __name__ == "__main__":

@@ -38,7 +38,12 @@ CAB = {"User-Agent": "MeteoIA/1.0 (trombasmarinas.cl)"}
 
 def oisst(fecha, caja=(-83.0, -68.0, -50.0, -30.0), dias=4):
     """Campo OISST v2.1 más reciente hasta `fecha` (final o preliminar). Devuelve (lat, lon, sst, etiqueta) o None."""
-    import h5py
+    try:
+        import h5py
+        abrir = lambda b: h5py.File(io.BytesIO(b), "r")  # noqa: E731
+    except ImportError:            # en el Mac del WRF hay netCDF4 y no h5py
+        from netCDF4 import Dataset
+        abrir = lambda b: Dataset("oisst.nc", memory=b)  # noqa: E731
     for k in range(dias):
         d = fecha - timedelta(days=k)
         for suf in ("", "_preliminary"):
@@ -48,13 +53,20 @@ def oisst(fecha, caja=(-83.0, -68.0, -50.0, -30.0), dias=4):
                 continue
             if r.status_code != 200:
                 continue
-            with h5py.File(io.BytesIO(r.content), "r") as h:
-                lat = h["lat"][:]; lon = h["lon"][:]; lon = np.where(lon > 180, lon - 360, lon)
+            h = abrir(r.content)
+            try:
+                lat = np.asarray(h["lat"][:]); lon = np.asarray(h["lon"][:]); lon = np.where(lon > 180, lon - 360, lon)
                 i = (lat >= caja[2]) & (lat <= caja[3]); j = (lon >= caja[0]) & (lon <= caja[1]); o = np.argsort(lon[j])
-                v = h["sst"]; x = v[0, 0][:, j][i][:, o].astype(float)
-                fv = float(np.ravel(v.attrs["_FillValue"])[0])
-                sf = float(np.ravel(v.attrs.get("scale_factor", [1]))[0]); ao = float(np.ravel(v.attrs.get("add_offset", [0]))[0])
-                x = np.where(x == fv, np.nan, x * sf + ao)
+                v = h["sst"]
+                if hasattr(v, "attrs"):    # h5py: valores crudos, se aplica la escala
+                    x = np.asarray(v[0, 0])[:, j][i][:, o].astype(float)
+                    fv = float(np.ravel(v.attrs["_FillValue"])[0])
+                    sf = float(np.ravel(v.attrs.get("scale_factor", [1]))[0]); ao = float(np.ravel(v.attrs.get("add_offset", [0]))[0])
+                    x = np.where(x == fv, np.nan, x * sf + ao)
+                else:                      # netCDF4: ya viene escalado y enmascarado
+                    x = np.ma.filled(v[0, 0][:, j][i][:, o].astype(float), np.nan)
+            finally:
+                h.close()
             return lat[i].astype(float), lon[j][o].astype(float), x, f"{d:%Y-%m-%d}{' preliminar' if suf else ''}"
     return None
 
@@ -77,9 +89,42 @@ def interpolar(campo, la, lo):
     return np.where(fuera, np.nan, v)
 
 
+def malla_costa(paso=0.25):
+    """Puntos de una malla regular de 0,25° (la del GFS y el IFS) dentro de las zonas III a VI."""
+    la, lo = np.meshgrid(np.arange(-56, -19.99, paso), np.arange(-85, -67.99, paso), indexing="ij")
+    la, lo = la.ravel(), lo.ravel()
+    z = zonas_geo.zona_de(la, lo, ZONAS); m = z != None  # noqa: E711
+    return la[m], lo[m], [str(x) for x in z[m]]
+
+
+def agregar_a_malla(q, la, lo, mla, mlo, paso=0.25):
+    """Lleva índices de una malla fina (WRF) a los puntos de 0,25°: cada celda fina va al punto más cercano.
+    STP y CIN toman el mínimo de la caja; NST, SHERBE, VGP y HSLC, el máximo; el resto, la media.
+    Devuelve el diccionario de columnas por punto y el número de celdas finas por punto."""
+    clave = lambda a, b: np.round((a + 56) / paso).astype(int) * 1000 + np.round((b + 85) / paso).astype(int)  # noqa: E731
+    pos = {k: n for n, k in enumerate(clave(mla, mlo))}
+    t = np.array([pos.get(k, -1) for k in clave(np.asarray(la, float), np.asarray(lo, float))]); ok = t >= 0; t = t[ok]
+    N = len(mla); cnt = np.bincount(t, minlength=N).astype(float)
+    def red(a, modo):
+        a = np.asarray(a, float)[ok]; f = np.isfinite(a)
+        if modo == "media":
+            s = np.bincount(t[f], a[f], N); c = np.bincount(t[f], minlength=N)
+            with np.errstate(all="ignore"):
+                return np.where(c > 0, s / np.maximum(c, 1), np.nan)
+        out = np.full(N, np.inf if modo == "min" else -np.inf)
+        (np.minimum if modo == "min" else np.maximum).at(out, t[f], a[f])
+        return np.where(np.isfinite(out), out, np.nan)
+    modos = {"stp": "min", "mlcin": "min", "nst": "max", "sherbe": "max", "vgp": "max", "hslc": "max"}
+    claves = ["stp", "sherbe", "nst", "vgp", "hslc", "mlcape", "mucape", "mlcape3", "mlcin", "mllcl", "srh500", "ebsmu",
+              "shr01", "bwd06", "lr01", "t850", "w850", "dZ", "dT"]
+    return {k: red(q[k], modos.get(k, "media")) for k in claves}, cnt
+
+
 class Exportador:
-    def __init__(self, modelo, corrida, fuente):
+    def __init__(self, modelo, corrida, fuente, destino=None, archivar=True, archivo_dir=None):
         self.modelo, self.corrida, self.fuente = modelo, corrida, fuente
+        self.destino = Path(destino) if destino else RAIZ / "data"; self.archivar = archivar
+        self.archivo_dir = Path(archivo_dir) if archivo_dir else RAIZ / "archivo_indices"
         self.sel = None; self.plazos = []; self.sst = None; self.sst_txt = None; self.n_mar = None
         try:
             c = oisst(datetime.strptime(corrida, "%Y-%m-%dT%HZ"))
@@ -90,7 +135,9 @@ class Exportador:
 
     def agregar(self, fhr, valida, q, la, lo):
         la = np.asarray(la, float); lo = np.asarray(lo, float)
-        if self.sel is None or self.n_mar != la.size:
+        if getattr(self, "fijo", False):
+            pass
+        elif self.sel is None or self.n_mar != la.size:
             z = zonas_geo.zona_de(la, lo, ZONAS)
             self.sel = np.where(z != None)[0]  # noqa: E711
             self.n_mar = la.size
@@ -109,6 +156,13 @@ class Exportador:
         datos = [[None if not np.isfinite(v) else int(round(float(v) * e)) for v in col[c]] for c, e in COLUMNAS]
         self.plazos.append({"fhr": int(fhr), "valida": valida, "datos": datos})
 
+    def fijar_puntos(self, lat, lon, zona):
+        """Puntos fijos (malla de 0,25°) para modelos cuyos índices se agregan antes de exportar (WRF)."""
+        self.fijo = True; self.lat = np.asarray(lat, float); self.lon = np.asarray(lon, float); self.zona = list(zona)
+        self.sel = np.arange(self.lat.size)
+        if getattr(self, "campo", None) is not None:
+            self.sst = interpolar(self.campo, self.lat, self.lon)
+
     def guardar(self):
         if not self.plazos:
             return None
@@ -120,11 +174,14 @@ class Exportador:
                "nota": "Todas las celdas de mar de las zonas III a VI, sin filtro de umbral. ΔT = TSM del modelo − T850; "
                        "ΔT_oisst = TSM de NOAA OISST v2.1 − T850."}
         txt = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
-        ruta = RAIZ / "data" / f"indices_costa_{self.modelo}.json"
+        self.destino.mkdir(parents=True, exist_ok=True)
+        ruta = self.destino / f"indices_costa_{self.modelo}.json"
         ruta.write_text(txt, encoding="utf-8")
-        arch = RAIZ / "archivo_indices"; arch.mkdir(exist_ok=True)
-        gz = arch / f"indices_costa_{self.modelo}_{self.corrida.replace('-', '').replace(':', '')}.json.gz"
-        gz.write_bytes(gzip.compress(txt.encode("utf-8"), 9))
+        extra = ""
+        if self.archivar:
+            arch = self.archivo_dir; arch.mkdir(parents=True, exist_ok=True)
+            gz = arch / f"indices_costa_{self.modelo}_{self.corrida.replace('-', '').replace(':', '')}.json.gz"
+            gz.write_bytes(gzip.compress(txt.encode("utf-8"), 9)); extra = f" ({gz.stat().st_size / 1e6:.2f} MB comprimido)"
         print(f"  índices costa {self.modelo}: {len(self.lat)} celdas × {len(self.plazos)} plazos · OISST {self.sst_txt} · "
-              f"{ruta.stat().st_size / 1e6:.1f} MB ({gz.stat().st_size / 1e6:.2f} MB comprimido)")
+              f"{ruta.stat().st_size / 1e6:.1f} MB{extra}")
         return ruta
