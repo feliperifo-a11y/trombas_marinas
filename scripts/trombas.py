@@ -24,9 +24,13 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trombas_indices as ti  # noqa: E402
 import indices_costa as ic  # noqa: E402
+try:
+    import perfiles_puntos as pp  # noqa: E402
+except Exception as _e:  # sin el módulo se publica igual el resto
+    pp = None; print(f"  (sin perfiles por punto: {_e})")
 
 SALIDA = Path(__file__).resolve().parent.parent / "data" / "trombas.json"
-VERSION = 4   # 4: T850 en °C en los índices costeros; 3: CIN en las celdas y archivo de índices costeros completos
+VERSION = 5   # 5: perfiles por punto piloto; 4: T850 en °C en los índices costeros; 3: CIN en las celdas y archivo de índices costeros completos
 CAB = {"User-Agent": "dashboard-meteo-publico/1.0 (trombas GFS)"}
 NORTE, SUR, OESTE, ESTE = -20, -56, -85, -68
 NIVELES = [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150]
@@ -159,6 +163,7 @@ def main():
         exp = ic.Exportador("gfs", tag, "NOAA GFS 0,25°")
     except Exception as e:  # noqa: BLE001
         print("  índices costa: no se inicia", e); exp = None
+    per = pp.Perfiles("gfs", tag, "NOAA GFS 0,25°") if pp else None
     for fhr in FHRS:
         try:
             campos, lat, lon = leer_grib(bajar(c, fhr))
@@ -173,6 +178,11 @@ def main():
                 exp.agregar(fhr, (c + timedelta(hours=fhr)).strftime("%Y-%m-%dT%H:%MZ"), q, la, lo)
             except Exception as e:  # noqa: BLE001
                 print(f"  índices costa f{fhr:03d}: {type(e).__name__}: {e}")
+        if per is not None:
+            try:
+                per.agregar(fhr, (c + timedelta(hours=fhr)).strftime("%Y-%m-%dT%H:%MZ"), q, la, lo)
+            except Exception as e:  # noqa: BLE001
+                print(f"  perfiles f{fhr:03d}: {type(e).__name__}: {e}")
         stp, sh, ns = q["stp"], q["sherbe"], q["nst"]
         f_stp, f_sh, f_ns = stp <= UMBRAL["stp"], q["hslc"], ns > UMBRAL["nst"]
         idx = np.where(f_stp | f_sh | f_ns)[0]
@@ -205,6 +215,11 @@ def main():
             exp.guardar()
         except Exception as e:  # noqa: BLE001
             print("  índices costa: no se guardó", e)
+    if per is not None:
+        try:
+            per.guardar()
+        except Exception as e:  # noqa: BLE001
+            print("  perfiles: no se guardaron", e)
 
 
 if __name__ == "__main__":

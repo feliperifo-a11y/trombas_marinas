@@ -40,6 +40,10 @@ try:
     import indices_costa as ic  # noqa: E402
 except Exception as e:  # sin el módulo se publica igual el resto
     ic = None; print(f"  (sin índices costeros completos: {e})")
+try:
+    import perfiles_puntos as pp  # noqa: E402
+except Exception as _e:  # sin el módulo se publica igual el resto
+    pp = None; print(f"  (sin perfiles por punto: {_e})")
 
 VERSION = 2   # 2: máscara de mar con los polígonos de metarea.json y LAKEMASK (excluye lagunas y lagos)
 BORDE = 6
@@ -140,6 +144,8 @@ def main():
     t_ini = tiempos[0]
     pasos, caja_d02, mar_geo = [], None, {}
     exp, malla = None, None
+    per = pp.Perfiles("wrf", t_ini.strftime("%Y-%m-%dT%HZ"), "WRF 4.8.1 ARW propio (MeteoIA), celda de 3 km (d02) o 12 km (d01)",
+                      destino=salida.parent) if pp else None
     if ic is not None:
         try:
             exp = ic.Exportador("wrf", t_ini.strftime("%Y-%m-%dT%HZ"),
@@ -170,6 +176,11 @@ def main():
                 continue
             q = procesar(c, ok)
             la, lo = c["lat"][ok], c["lon"][ok]
+            if per is not None:
+                try:
+                    per.agregar(fhr, t.strftime("%Y-%m-%dT%H:%MZ"), q, la, lo)
+                except Exception as e:
+                    print(f"  (perfiles +{fhr} h: {e})")
             paso = c["dx_km"] / 111.195
             f_stp, f_sh, f_ns = q["stp"] <= UMBRAL["stp"], q["hslc"], q["nst"] > UMBRAL["nst"]
             for i in np.where(f_stp | f_sh | f_ns)[0]:
@@ -218,6 +229,11 @@ def main():
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"WRF: {len(pasos)} plazos → {salida} ({os.path.getsize(salida) / 1e3:.0f} kB)")
+    if per is not None:
+        try:
+            per.guardar()
+        except Exception as e:
+            print(f"  (no se guardaron los perfiles: {e})")
     if exp is not None and exp.plazos:
         try:
             exp.guardar()

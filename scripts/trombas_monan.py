@@ -32,6 +32,10 @@ from netCDF4 import Dataset
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trombas_indices as ti  # noqa: E402
 import zonas_geo  # noqa: E402
+try:
+    import perfiles_puntos as pp  # noqa: E402
+except Exception as _e:  # sin el módulo se publica igual el resto
+    pp = None; print(f"  (sin perfiles por punto: {_e})")
 
 VERSION = 2   # 2: solo celdas dentro de las zonas marítimas de metarea.json (excluye lagos y agua continental)
 NIVELES = [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150]
@@ -108,6 +112,7 @@ def main():
     COL_P = [("stp", 100), ("sherbe", 100), ("nst", 100), ("vgp", 100), ("mlcape", 1), ("mucape", 1), ("srh500", 1),
              ("ebsmu_kt", 1), ("dT", 10), ("dZ_km", 10), ("w850_kt", 1), ("mllcl", 1), ("hslc", 1), ("mlcin", 1)]
     puntos = []
+    per = pp.Perfiles("monan", t_ini.strftime("%Y-%m-%dT%HZ"), "MONAN (MPAS) 3–12 km", destino=salida.parent) if pp else None
     for f in hist:
         d = Dataset(f)
         d.set_auto_mask(False)
@@ -148,6 +153,11 @@ def main():
         q["dT"] = sst - q["t850"]
         q["dZ"] = (q["el"] - q["mllcl"]) / 1000.0
         q["w850"] = np.hypot(q["u850"], q["v850"]) * MS_A_KT
+        if per is not None:
+            try:
+                per.agregar(fhr, valida.strftime("%Y-%m-%dT%H:%MZ"), q, lat[m], lon[m])
+            except Exception as e:  # noqa: BLE001
+                print(f"  perfiles +{fhr} h: {e}")
 
         stp, sh, ns = q["stp"], q["sherbe"], q["nst"]
         f_stp, f_sh, f_ns = stp <= UMBRAL["stp"], q["hslc"], ns > UMBRAL["nst"]
@@ -191,6 +201,11 @@ def main():
                                 ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"MONAN: índices de {m.size} celdas de mar → {sal_p} ({os.path.getsize(sal_p)/1e6:.2f} MB)")
     print(f"MONAN: {len(pasos)} plazos → {salida} ({os.path.getsize(salida)/1e3:.0f} kB)")
+    if per is not None:
+        try:
+            per.guardar()
+        except Exception as e:  # noqa: BLE001
+            print(f"  perfiles: no se guardaron ({e})")
 
 
 if __name__ == "__main__":

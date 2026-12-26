@@ -18,6 +18,9 @@ EPS, KAPPA = RD / RV, RD / CP
 PF = np.arange(1050.0, 145.0, -5.0)          # grilla fina de presión (hPa)
 
 
+ULTIMA = None
+
+
 def es_hpa(t_k):
     tc = t_k - 273.15
     return 6.112 * np.exp(17.67 * tc / (tc + 243.5))
@@ -132,6 +135,8 @@ def interp_altura(z_agl, campo, h):
 
 def calcular(p, psfc, zsfc, t2, td2, u10, v10, gh, tt, rh, uu, vv):
     """p: niveles (L,) descendentes en hPa. Campos de superficie (N,); de niveles (N, L). Devuelve dict de (N,)."""
+    global ULTIMA
+    ULTIMA = (p, psfc, zsfc, t2, td2, u10, v10, gh, tt, rh, uu, vv)   # entradas de la última llamada (perfiles por punto)
     q = {}
     w_niv = EPS * (rh / 100 * es_hpa(tt)) / np.maximum(p[None, :] - rh / 100 * es_hpa(tt), 1e-3)
     w2 = w_sat(td2, psfc)
@@ -181,6 +186,7 @@ def calcular(p, psfc, zsfc, t2, td2, u10, v10, gh, tt, rh, uu, vv):
     sy = np.nanmean(va[:, -3:], 1) - np.nanmean(va[:, :3], 1)
     s = np.maximum(np.hypot(sx, sy), 1e-6)
     cx, cy = umed - 7.5 * sy / s, vmed + 7.5 * sx / s      # movimiento izquierdo: V_med − D (S × k)/|S|
+    q["bk_u"], q["bk_v"] = cx, cy                          # movimiento de Bunkers izquierdo (m/s), para la hodógrafa
     # SRH 0–500 m cada 50 m
     hs = np.arange(0, 501, 50.0)
     us = np.stack([interp_altura(Z, U, h) for h in hs], 1); vs = np.stack([interp_altura(Z, V, h) for h in hs], 1)
