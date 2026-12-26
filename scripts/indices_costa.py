@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
-import requests
+import urllib.request
 
 import zonas_geo
 
@@ -47,13 +47,13 @@ def oisst(fecha, caja=(-83.0, -68.0, -50.0, -30.0), dias=4):
     for k in range(dias):
         d = fecha - timedelta(days=k)
         for suf in ("", "_preliminary"):
-            try:
-                r = requests.get(f"{NCEI}/{d:%Y%m}/oisst-avhrr-v02r01.{d:%Y%m%d}{suf}.nc", headers=CAB, timeout=90)
-            except requests.RequestException:
+            try:                         # urllib: el venv del Mac del WRF no tiene requests
+                url = f"{NCEI}/{d:%Y%m}/oisst-avhrr-v02r01.{d:%Y%m%d}{suf}.nc"
+                with urllib.request.urlopen(urllib.request.Request(url, headers=CAB), timeout=90) as resp:
+                    contenido = resp.read()
+            except Exception:
                 continue
-            if r.status_code != 200:
-                continue
-            h = abrir(r.content)
+            h = abrir(contenido)
             try:
                 lat = np.asarray(h["lat"][:]); lon = np.asarray(h["lon"][:]); lon = np.where(lon > 180, lon - 360, lon)
                 i = (lat >= caja[2]) & (lat <= caja[3]); j = (lon >= caja[0]) & (lon <= caja[1]); o = np.argsort(lon[j])
