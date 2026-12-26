@@ -58,7 +58,7 @@ def km(la1, lo1, la2, lo2):
 def leer(fuente):
     try:
         if str(fuente).startswith("https://"):
-            req = urllib.request.Request(f"{fuente}?t={int(datetime.now().timestamp())}", headers={"Cache-Control": "no-cache"})
+            req = urllib.request.Request(f"{fuente}?t={int(datetime.now().timestamp())}", headers={"Cache-Control": "no-cache", "User-Agent": "Mozilla/5.0 (compatible; trombasmarinas.cl series_puntos)"})
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.loads(r.read())
         p = Path(fuente)
