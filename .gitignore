@@ -7,3 +7,5 @@ data/trombas_ecmwf.json
 data/trombas_prob_ecmwf.json
 data/fuego.json
 archivo_indices/
+data/indices_costa_*.json
+data/series_puntos.json

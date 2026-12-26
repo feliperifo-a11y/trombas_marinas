@@ -138,6 +138,10 @@ jobs:
           else
             echo "Sin corridas nuevas de GFS o IFS para archivar"
           fi
+      - name: Series por punto piloto (GFS, IFS, MONAN y WRF a la misma hora, pestaña Comparar modelos)
+        if: always()
+        run: python scripts/series_puntos.py || echo "::warning::No se pudieron armar las series por punto"
+
       - name: Armar el sitio
         run: |
           mkdir -p _site/data/geo
@@ -145,7 +149,7 @@ jobs:
           cp -r assets _site/
           # El pronóstico de riesgo (riesgo/) ya no se publica aquí: solo existe en el portal con clave (Cloudflare)
           cp data/geo/metarea.json data/geo/tierra_III_VI.json data/geo/regiones.json _site/data/geo/
-          for f in trombas.json trombas_prob.json trombas_ecmwf.json trombas_prob_ecmwf.json indices_costa_gfs.json indices_costa_ecmwf.json trombas_avisos.json trombas_monan.json monan_campos.json monan_indices.json trombas_eventos.json ivt.json ivt.bin ivt_extra.bin ivt_hist.json ivt_hist.bin fuego.json; do [ -f data/$f ] && cp data/$f _site/data/ || true; done
+          for f in trombas.json trombas_prob.json trombas_ecmwf.json trombas_prob_ecmwf.json indices_costa_gfs.json indices_costa_ecmwf.json series_puntos.json trombas_avisos.json trombas_monan.json monan_campos.json monan_indices.json trombas_eventos.json ivt.json ivt.bin ivt_extra.bin ivt_hist.json ivt_hist.bin fuego.json; do [ -f data/$f ] && cp data/$f _site/data/ || true; done
 
       - uses: actions/upload-pages-artifact@v3
         with:
