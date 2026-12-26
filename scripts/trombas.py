@@ -30,7 +30,7 @@ except Exception as _e:  # sin el módulo se publica igual el resto
     pp = None; print(f"  (sin perfiles por punto: {_e})")
 
 SALIDA = Path(__file__).resolve().parent.parent / "data" / "trombas.json"
-VERSION = 5   # 5: perfiles por punto piloto; 4: T850 en °C en los índices costeros; 3: CIN en las celdas y archivo de índices costeros completos
+VERSION = 6   # 6: perfiles publicados; 5: perfiles por punto piloto; 4: T850 en °C en los índices costeros; 3: CIN en las celdas y archivo de índices costeros completos
 CAB = {"User-Agent": "dashboard-meteo-publico/1.0 (trombas GFS)"}
 NORTE, SUR, OESTE, ESTE = -20, -56, -85, -68
 NIVELES = [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150]

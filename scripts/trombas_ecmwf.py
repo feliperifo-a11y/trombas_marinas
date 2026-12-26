@@ -35,7 +35,7 @@ from trombas import UMBRAL, MS_A_KT, r, leer  # noqa: E402  (mismos umbrales y f
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 SALIDA = DATA / "trombas_ecmwf.json"
-VERSION = 4   # 4: perfiles por punto piloto; 3: T850 en °C en los índices costeros; 2: CIN en las celdas y archivo de índices costeros completos
+VERSION = 5   # 5: perfiles publicados; 4: perfiles por punto piloto; 3: T850 en °C en los índices costeros; 2: CIN en las celdas y archivo de índices costeros completos
 NORTE, SUR, OESTE, ESTE = -20, -56, -85, -68
 NIVELES = [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200]
 FHRS = list(range(0, 73, 3))
