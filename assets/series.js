@@ -14,7 +14,7 @@
   try { const g = JSON.parse(localStorage.getItem('sp_estado') || 'null'); if (g) { sitio = g.sitio; if (g.activos) activos = new Set(g.activos); } } catch (e) {}
   const guardar = () => { try { localStorage.setItem('sp_estado', JSON.stringify({ sitio, activos: [...activos] })); } catch (e) {} };
   const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const nf = (v, d) => v == null || !isFinite(v) ? 's/d' : v.toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nf = (v, d) => v == null || !isFinite(v) ? 's/d' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
   const hCL = t => new Date(t).toLocaleString('es-CL', { timeZone: 'America/Santiago', weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\./g, '');
   const corr = c => c ? c.replace(/^(\d{4})-(\d\d)-(\d\d)T(\d\d)Z$/, '$3/$2 $4 UTC') : 's/d';
   const decim = k => ({ nst: 2, stp: 2, sherbe: 2, dT: 1, dT_oisst: 1 }[k] ?? 0);
