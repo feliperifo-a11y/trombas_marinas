@@ -66,6 +66,13 @@ class Perfiles:
                         "lr01": g("lr01", 1, 1), "nst": g("nst", 1, 2), "stp": g("stp", 1, 2),
                         "bk_u": g("bk_u", MS_A_KT, 1), "bk_v": g("bk_v", MS_A_KT, 1)}})
 
+    def como_dict(self):
+        sitios = {}
+        for (sid, _), (_, perf) in sorted(self.mejor.items(), key=lambda x: (x[0][0], x[0][1])):
+            sitios.setdefault(sid, []).append(perf)
+        return {"modelo": self.modelo, "corrida": self.corrida, "fuente": self.fuente,
+                "columnas": ["p_hpa", "z_m", "t_c", "td_c", "u_kt", "v_kt"], "sitios": sitios}
+
     def guardar(self):
         if not self.mejor:
             return None

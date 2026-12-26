@@ -51,7 +51,7 @@ jobs:
           OWNER="${GITHUB_REPOSITORY%%/*}"; REPO="${GITHUB_REPOSITORY#*/}"
           T=$(date +%s)
           if [ "$REPO" = "$OWNER.github.io" ]; then BASE="https://$OWNER.github.io"; else BASE="https://$OWNER.github.io/$REPO"; fi
-          for f in trombas.json trombas_prob.json trombas_ecmwf.json trombas_prob_ecmwf.json indices_costa_gfs.json indices_costa_ecmwf.json ivt.json ivt.bin ivt_extra.bin ivt_hist.json ivt_hist.bin fuego.json; do
+          for f in trombas.json trombas_prob.json trombas_ecmwf.json trombas_prob_ecmwf.json indices_costa_gfs.json indices_costa_ecmwf.json perfiles_gfs.json perfiles_ecmwf.json ivt.json ivt.bin ivt_extra.bin ivt_hist.json ivt_hist.bin fuego.json; do
             if curl -fsSL -H "Cache-Control: no-cache" "$BASE/data/$f?t=$T" -o "/tmp/$f" && [ -s "/tmp/$f" ]; then mv "/tmp/$f" "data/$f"; else echo "Sin $f publicado; se calcula desde cero"; fi
           done
           # Avisos oficiales vigentes: los recolecta MeteoIA desde meteoarmada.directemar.cl
@@ -149,7 +149,7 @@ jobs:
           cp -r assets _site/
           # El pronóstico de riesgo (riesgo/) ya no se publica aquí: solo existe en el portal con clave (Cloudflare)
           cp data/geo/metarea.json data/geo/tierra_III_VI.json data/geo/regiones.json _site/data/geo/
-          for f in trombas.json trombas_prob.json trombas_ecmwf.json trombas_prob_ecmwf.json indices_costa_gfs.json indices_costa_ecmwf.json series_puntos.json trombas_avisos.json trombas_monan.json monan_campos.json monan_indices.json trombas_eventos.json ivt.json ivt.bin ivt_extra.bin ivt_hist.json ivt_hist.bin fuego.json; do [ -f data/$f ] && cp data/$f _site/data/ || true; done
+          for f in trombas.json trombas_prob.json trombas_ecmwf.json trombas_prob_ecmwf.json indices_costa_gfs.json indices_costa_ecmwf.json series_puntos.json perfiles_gfs.json perfiles_ecmwf.json perfiles_monan.json perfiles_wrf.json trombas_avisos.json trombas_monan.json monan_campos.json monan_indices.json trombas_eventos.json ivt.json ivt.bin ivt_extra.bin ivt_hist.json ivt_hist.bin fuego.json; do [ -f data/$f ] && cp data/$f _site/data/ || true; done
 
       - uses: actions/upload-pages-artifact@v3
         with:

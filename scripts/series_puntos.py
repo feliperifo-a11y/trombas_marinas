@@ -19,6 +19,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 DATA = RAIZ / "data"
 URL_WRF = "https://meteoia.cl/data/indices_costa_wrf.json"
+URL_PERF_WRF = "https://meteoia.cl/data/perfiles_wrf.json"
 MAX_KM = 40.0
 
 # Lugares con trombas registradas en el catálogo (data/trombas_eventos.json); coordenadas del evento o del grupo de eventos
@@ -104,6 +105,14 @@ def main():
     if w:
         fuentes["wrf"] = (w, *puntos_costa(w), None)
     ind, cam = leer(DATA / "monan_indices.json"), leer(DATA / "monan_campos.json")
+    # Perfiles para el Skew-T: los de MONAN vienen dentro de monan_indices.json; los del WRF, de MeteoIA
+    if ind and ind.get("perfiles"):
+        (DATA / "perfiles_monan.json").write_text(json.dumps(ind["perfiles"], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    pw = leer(sys.argv[2] if len(sys.argv) > 2 else URL_PERF_WRF)
+    if pw:
+        (DATA / "perfiles_wrf.json").write_text(json.dumps(pw, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    perfiles = [m for m in ("gfs", "ecmwf", "monan", "wrf") if (DATA / f"perfiles_{m}.json").exists()]
+    print("  perfiles disponibles: " + (", ".join(perfiles) or "ninguno"))
     if ind and cam and ind.get("corrida") == cam.get("corrida"):
         fuentes["monan"] = (ind, *puntos_monan(ind, cam))
     if not fuentes:
@@ -134,7 +143,7 @@ def main():
                                "valida": validas, "series": series}
         sitios.append(s)
         print(f"  {nombre}: " + ", ".join(f"{m} a {v['dist_km']} km" for m, v in s["modelos"].items()))
-    out = {"version": 1, "generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "max_km": MAX_KM,
+    out = {"version": 1, "perfiles": perfiles, "generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "max_km": MAX_KM,
            "modelos": modelos,
            "variables": [{"k": v[0], "nombre": v[1], "unidad": v[2], "umbral": v[3], "lado": v[4]} for v in VARIABLES],
            "sitios": sitios,

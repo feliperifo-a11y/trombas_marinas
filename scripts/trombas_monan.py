@@ -197,15 +197,13 @@ def main():
     sal_p = salida.parent / "monan_indices.json"
     sal_p.write_text(json.dumps({"version": 1, "corrida": out["corrida"], "generado": out["generado"],
                                  "celdas": [int(i) for i in m], "columnas": [c for c, _ in COL_P],
-                                 "escala": [e for _, e in COL_P], "plazos": puntos},
+                                 "escala": [e for _, e in COL_P], "plazos": puntos,
+                                 "perfiles": per.como_dict() if per is not None and per.mejor else None},
                                 ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"MONAN: índices de {m.size} celdas de mar → {sal_p} ({os.path.getsize(sal_p)/1e6:.2f} MB)")
     print(f"MONAN: {len(pasos)} plazos → {salida} ({os.path.getsize(salida)/1e3:.0f} kB)")
-    if per is not None:
-        try:
-            per.guardar()
-        except Exception as e:  # noqa: BLE001
-            print(f"  perfiles: no se guardaron ({e})")
+    if per is not None and per.mejor:
+        print(f"  perfiles monan: {len({k[0] for k in per.mejor})} sitios, dentro de monan_indices.json")
 
 
 if __name__ == "__main__":
