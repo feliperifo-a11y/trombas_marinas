@@ -205,6 +205,10 @@
         <span class="note" id="vMsg"></span>
       </div>
     </div>
+    <div class="box"><h2>Estaciones de referencia por sede</h2>
+      <p class="note">Estado de las observaciones que usa la ficha de cada sede. En Chile, la estación de la Dirección Meteorológica de Chile (DMC) es la principal cuando tiene datos de menos de 90 minutos; el METAR del aeropuerto queda como respaldo. Se actualiza cada 12 minutos.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button id="eLoad">Revisar estaciones</button><span class="note" id="eMsg" style="margin:0"></span></div>
+      <div style="overflow-x:auto" id="eTabla" class="note">Presione "Revisar estaciones".</div></div>
     <div class="kpis" id="vKpis"></div>
     <div class="box"><h2>Por ciudad</h2><div style="overflow-x:auto" id="vTabla" class="note">Presione "Calcular".</div></div>
     <div class="box"><h2>Detalle diario</h2><label style="font-size:12px;color:var(--muted)">Ciudad <select id="vCiudad"></select></label><div style="overflow-x:auto;margin-top:8px" id="vDet"></div></div>
@@ -226,7 +230,7 @@
 
   </div>
 </main>
-<footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+<footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Observaciones: METAR (aviationweather.gov, NOAA) y Dirección Meteorológica de Chile.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
 <div id="modalHost"></div>
 
 <script src="riesgo.js"></script>
@@ -644,6 +648,20 @@ async function saveUser(){
 }
 function genClave(){const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789",r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>a[x%a.length]).join("")}
 
+/* ---------- estaciones de referencia ---------- */
+async function cargarEstaciones(forzar){
+  $("eMsg").textContent="Consultando…";
+  let d;try{d=await api("obs/estado"+(forzar?"?forzar=1":""))}catch(e){$("eMsg").textContent="Error: "+e.message;return}
+  const edad=t=>t?Math.round((Date.now()/1000-t)/60):null,est=f=>!f?"–":f.ok?(edad(f.t)<=90?`<b style="color:#13703c">● Al día</b>`:`<b style="color:#8a6200">● Atrasada</b>`):`<b style="color:#b3261e">● ${esc(f.error||"Sin datos")}</b>`;
+  const hora=(f,s)=>f&&f.ok?horaObs(f.t,s):"";
+  $("eMsg").innerHTML=`Consulta ${new Date(d.t).toLocaleString("es-CL",{timeZone:TZ.CL,dateStyle:"short",timeStyle:"short"})}`+(d.dmcConfigurada?"":` · <b style="color:#8a6200">DMC sin credenciales</b>`)+(d.estado&&d.estado.metarError?` · METAR: ${esc(d.estado.metarError)}`:"");
+  const filas=S.sites.map(s=>{const o=d.sitios[s.id]||{},m=o.metar,dm=o.dmcTodas||[];
+    const dmTxt=dm.length?dm.map(f=>`${esc(f.codigo)} ${esc(f.nombre)} (${String(f.km).replace(".",",")} km)<br>${est(f)} <small>${hora(f,s)}</small>`).join("<hr style='border:0;border-top:1px dashed var(--line);margin:4px 0'>"):(s.pais==="CL"?"<small>Sin estación asignada</small>":"<small>No aplica</small>");
+    const princ=o.dmc&&o.dmc.ok&&edad(o.dmc.t)<=90?"DMC":(m&&m.ok?"METAR":"–");
+    return `<tr><td class="l"><b>${esc(s.nombre)}</b><br><small>${PAIS[s.pais]}</small></td><td class="l">${m?`${esc(m.codigo)} ${esc(m.nombre)} (${m.km} km)${m.parcial?" ◐":""}<br>${est(m)} <small>${hora(m,s)}</small>`:"–"}</td><td class="l">${dmTxt}</td><td><b>${princ}</b></td></tr>`}).join("");
+  $("eTabla").innerHTML=`<table class="grid"><thead><tr><th>Sede</th><th>METAR (aeropuerto)</th><th>DMC</th><th>Usa</th></tr></thead><tbody>${filas}</tbody></table><p class="note">◐ estación que no reporta de noche. Fuentes: aviationweather.gov (NOAA) y Dirección Meteorológica de Chile.</p>`;
+}
+
 /* ---------- verificación ---------- */
 let VER=null;
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -720,7 +738,7 @@ async function init(){
     $("ubar").classList.remove("hidden");barraUsuario($("ubar"),"");
     $("pubPortal").classList.remove("hidden");$("pubGit").classList.add("hidden");
     document.querySelector('#tabs [data-t="ver"]').classList.remove("hidden");
-    $("vLoad").onclick=cargarVer;$("vCiudad").onchange=renderVerDet;
+    $("vLoad").onclick=cargarVer;$("vCiudad").onchange=renderVerDet;$("eLoad").onclick=()=>cargarEstaciones(PORTAL.rol==="admin");iniciarObs();
     if(PORTAL.rol==="admin"){$("vObs").classList.remove("hidden");$("vObs").onclick=async()=>{
       $("vMsg").textContent="Descargando observaciones…";
       try{const r=await api("verificacion/actualizar",{method:"POST"});$("vMsg").textContent=`${r.metar} reportes METAR procesados (${r.fechas} días).`;cargarVer()}catch(e){$("vMsg").textContent="Error: "+e.message}}}

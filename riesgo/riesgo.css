@@ -341,3 +341,12 @@ table.grid input.w{width:170px}table.grid input.ww{width:170px}
   .dc .di{width:26px;height:26px}.dc .di svg{width:24px;height:24px}.dc .dl{font-size:9.5px}.dc .dt{font-size:11px}
   .fg{grid-template-columns:1fr}
 }
+
+/* Condición actual */
+.obsb{border:1px solid var(--line);border-left:4px solid #2a6fb0;border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#f5f9fd}
+.obst{font-size:13px;color:var(--muted);margin-bottom:4px}.obst b{color:var(--ink)}
+.obsv{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
+.obsf{font-size:12px;color:var(--muted);margin-top:4px}
+.obsw{font-size:12px;color:#8a6200;margin-top:4px;font-weight:600}
+.obss{font-size:12px;color:var(--muted);margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.obsn{font-size:13px;color:var(--muted)}

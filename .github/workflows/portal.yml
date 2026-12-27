@@ -1,5 +1,5 @@
 # Despliega el portal del pronóstico de riesgo (usuario + clave) en Cloudflare Workers.
-# Secretos del repositorio necesarios: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ADMIN_USUARIO, ADMIN_CLAVE.
+# Secretos del repositorio necesarios: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ADMIN_USUARIO, ADMIN_CLAVE. Opcionales: DMC_USUARIO, DMC_TOKEN.
 name: Portal de riesgo (Cloudflare)
 
 on:
@@ -86,4 +86,17 @@ jobs:
             printf '%s' "$ADMIN_CLAVE" | wrangler secret put ADMIN_CLAVE
           else
             echo "Sin ADMIN_USUARIO/ADMIN_CLAVE: el administrador no podrá ingresar." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Credenciales de la DMC (estaciones de Chile)
+        if: steps.chk.outputs.ok == 'true'
+        working-directory: portal
+        env:
+          DMC_USUARIO: ${{ secrets.DMC_USUARIO }}
+          DMC_TOKEN: ${{ secrets.DMC_TOKEN }}
+        run: |
+          if [ -n "$DMC_USUARIO" ] && [ -n "$DMC_TOKEN" ]; then
+            printf '%s' "$DMC_USUARIO" | wrangler secret put DMC_USUARIO
+            printf '%s' "$DMC_TOKEN" | wrangler secret put DMC_TOKEN
+          else
+            echo "Sin DMC_USUARIO/DMC_TOKEN: no se leen las estaciones de la DMC." >> "$GITHUB_STEP_SUMMARY"
           fi

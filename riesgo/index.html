@@ -104,7 +104,7 @@
     </div>
   </div>
 </main>
-<footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+<footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Observaciones: METAR (aviationweather.gov, NOAA) y Dirección Meteorológica de Chile.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
 
 <div id="modalHost"></div>
 <script src="riesgo.js"></script>
@@ -203,6 +203,7 @@ tick();setInterval(tick,30000);
     const inf=Array.isArray(PORTAL.informes)?PORTAL.informes:["pdf","word","excel"];
     [["pdf","btnPdf"],["word","btnDocx"],["excel","btnXls"]].forEach(([k,id])=>{if(!inf.includes(k))$(id).classList.add("hidden")});
     if(PORTAL.wa===false)$("btnWa").classList.add("hidden");
+    iniciarObs();
     try{
       const lst=await api("emisiones");IDX=lst.slice().reverse();
       show(await api("emisiones/actual"));

@@ -320,6 +320,33 @@ function evBloque(c){
     ${evGrafico(ev)}
     <div class="evn">Hora local de la sede. ${ev.aprox?"Los modelos no coinciden en la hora: la ventana se estimó alrededor del máximo de la mediana.":ev.k==="pp"||ev.k==="storm"?"Horas con lluvia de 0,5 mm/h o más (mediana de los modelos).":"Horas en que la mediana de los modelos alcanza el umbral moderado (línea punteada)."}</div></div>`;
 }
+/* ===== Condición actual (METAR y DMC), leída del portal cada 10 minutos ===== */
+let OBS=null;
+async function cargarObs(){if(!PORTAL)return;try{OBS=await api("obs/actual");renderFicha()}catch(e){}}
+function iniciarObs(){if(!PORTAL)return;cargarObs();setInterval(cargarObs,10*60e3)}
+function horaObs(t,s){if(!t)return"";const d=new Date(t*1000),min=Math.round((Date.now()-d)/60000);
+  return new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:TZ[s.pais]}).format(d)+(min<=180?` (hace ${min<60?min+" min":Math.round(min/60)+" h"})`:"")}
+function valoresObs(o){const v=[];
+  if(o.temp!=null)v.push(`<span><b>${Math.round(o.temp*10)/10} °C</b></span>`);
+  if(o.viento!=null)v.push(`<span>Viento <b>${o.viento} km/h</b></span>`);
+  if(o.rafaga!=null)v.push(`<span>Ráfaga <b>${o.rafaga} km/h</b></span>`);
+  if(o.lluvia1h!=null)v.push(`<span>Lluvia 1 h <b>${fmtMM(o.lluvia1h)} mm</b></span>`);
+  else if(o.fuente==="METAR")v.push(`<span>${o.tormenta?"<b>Tormenta</b>":o.lluvia?"<b>Lloviendo</b>":"Sin lluvia"}</span>`);
+  return v.join("")}
+function obsBloque(s){
+  const o=OBS&&OBS.sitios&&OBS.sitios[s.id];if(!o)return"";
+  const fuentes=[o.dmc,o.metar].filter(f=>f&&f.ok),fresca=f=>Date.now()/1000-f.t<5400;
+  const p=fuentes.find(fresca)||fuentes[0];
+  if(!p)return `<div class="obsb"><div class="obst"><b>Condición actual</b></div><div class="obsn">Sin observaciones recientes de ${esc(o.metar?o.metar.codigo:"la estación")}.</div></div>`;
+  const sec=fuentes.find(f=>f!==p);
+  const etiq=f=>`${esc(f.nombre)} · ${f.fuente==="METAR"?"METAR "+esc(f.codigo):"DMC"} · ${String(f.km).replace(".",",")} km`;
+  let h=`<div class="obsb"><div class="obst"><b>Condición actual</b> · ${horaObs(p.t,s)}</div><div class="obsv">${valoresObs(p)}</div><div class="obsf">${etiq(p)}</div>`;
+  if(p.km>20)h+=`<div class="obsw">Referencia lejana (${String(p.km).replace(".",",")} km): puede no representar lo que ocurre en la sede.</div>`;
+  if(!fresca(p))h+=`<div class="obsw">El último dato tiene más de 90 minutos.</div>`;
+  if(p.qc)h+=`<div class="obsw">Control de calidad: ${esc(p.qc.join("; "))}.</div>`;
+  if(sec)h+=`<div class="obss">También: ${etiq(sec)}, ${horaObs(sec.t,s)} — ${valoresObs(sec).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}</div>`;
+  return h+`</div>`;
+}
 function selectDay(d){SEL_DAY=d;renderPanel()}
 function selectSite(id,pan){SEL_SITE=id;renderPanel();
   if(pan&&rmap&&MARKERS[id]){const ll=MARKERS[id].getLatLng();if(!rmap.getBounds().pad(-.1).contains(ll))rmap.panTo(ll)}}
@@ -381,6 +408,7 @@ function renderFicha(){
     ${extra.length?`<div class="mets2">${extra.map(x=>`<span>${x}</span>`).join("")}</div>`:""}
     ${mot}
     ${evBloque(c)}
+    ${obsBloque(s)}
     <div class="semana" style="grid-template-columns:repeat(${DATES.length},minmax(0,1fr))">${DATES.map(x=>{const k=cellOf(s.id,x);if(!k||k.risk==null)return`<div class="sd" data-d="${x}"><div class="l">${dayLabel(x,false)}</div><div class="t">s/d</div></div>`;
       return `<div class="sd r${k.risk}${x===SEL_DAY?" on":""}" data-d="${x}" title="${esc(RISK_TXT[k.risk]+((k.why&&k.why.length)?" · "+k.why[0]:""))}"><div class="l">${dayLabel(x,false)}</div>${iconSVG(iconKind(k.code),isWindy(k,s),true)}<div class="t"><b>${k.tmax??"–"}°</b> <span>${k.tmin??"–"}°</span></div></div>`}).join("")}</div>
     <div class="fbtns">
