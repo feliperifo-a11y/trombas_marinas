@@ -139,7 +139,8 @@ jobs:
             echo "Sin corridas nuevas de GFS o IFS para archivar"
           fi
       - name: Series por punto piloto (GFS, IFS, MONAN y WRF a la misma hora, pestaña Comparar modelos)
-        if: always()
+        # Pausado (dic-2026) junto con la pestaña "Comparar modelos"; para reactivar, volver a "if: always()"
+        if: false
         run: python scripts/series_puntos.py || echo "::warning::No se pudieron armar las series por punto"
 
       - name: Armar el sitio
