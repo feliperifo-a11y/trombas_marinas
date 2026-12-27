@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Pronóstico de riesgo · Editor</title>
-<meta name="theme-color" content="#06121f">
+<meta name="theme-color" content="#0b2545">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
 <link rel="stylesheet" href="../assets/leaflet.css">
 <link rel="stylesheet" href="../assets/sitio.css">
@@ -18,24 +18,36 @@
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 </head>
 <body>
-<div class="top">
-  <a class="logo" href="https://meteoia.cl" title="Ir a MeteoIA"><span class="mk"><img src="../assets/logo-meteoia.png" alt="MeteoIA"></span><span><b>Pronóstico de riesgo</b><span class="tx">Editor · elaboración y emisión</span></span></a>
-  <div class="firmaTop"><span class="fl">Pronóstico elaborado por</span><img src="apoyomet.png" alt="ApoyoMet – Asesorías Marítimas y Portuarias"></div>
-  <div class="reloj"><div class="h" id="hora">–</div><div class="s">Open-Meteo: ECMWF IFS, GFS e ICON</div></div>
-</div>
-<!-- Barra del usuario del portal: siempre visible bajo la cabecera, aunque falle la carga del pronóstico -->
-<div class="ubar rz hidden" id="ubar"></div>
-<nav class="nav rnav">
-  <a href="../"><svg class="ic" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M13 22h37a8 8 0 0 0-2-15.7A13 13 0 0 0 24.5 5 9 9 0 0 0 13 22Z" stroke="#e8f1fb" stroke-width="2.6"/><path d="M23 22h18c-3.5 8-5.6 17-6.4 28h-5.2C28.6 39 26.5 30 23 22Z" fill="#2f8cff"/><path d="M4 56c4-3.5 8-3.5 12 0s8 3.5 12 0M36 56c4-3.5 8-3.5 12 0s8 3.5 12 0" stroke="#22c3ee" stroke-width="3.4"/></svg>Trombas</a>
-  <a href="./"><svg class="ic" viewBox="0 0 64 64" fill="none"><rect x="22" y="6" width="20" height="52" rx="7" stroke="#e8f1fb" stroke-width="2.6"/><circle cx="32" cy="18" r="5" fill="#d33a2c"/><circle cx="32" cy="32" r="5" fill="#e8b400"/><circle cx="32" cy="46" r="5" fill="#1e9e57"/></svg>Riesgo (visor)</a>
-  <a class="on" href="editor.html" aria-current="page"><svg class="ic" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="34" height="44" rx="5" stroke="#e8f1fb" stroke-width="2.6"/><path d="M18 22h18M18 30h18M18 38h10" stroke="#8fa7bf" stroke-width="2.4"/><path d="M40 46l14-14 5 5-14 14h-5z" fill="#2f8cff"/></svg>Editor</a>
-</nav>
+<header class="hdr">
+  <a class="brand" href="https://meteoia.cl" title="Ir a MeteoIA"><span class="mk"><img src="../assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
+  <span class="sep"></span><span class="brand2">ApoyoMet</span>
+  <nav class="seg" id="seg" aria-label="Vista"><a class="on" href="editor.html" aria-current="page">Editor</a><a href="./">Cliente</a></nav>
+  <div class="reloj"><span class="h" id="hora">–</span>Open-Meteo: ECMWF, GFS e ICON</div>
+  <div class="ubar hidden" id="ubar"></div>
+</header>
 
-<div class="wrap rwrap">
-  <section class="mapCard" id="mapa">
-    <div id="rmap" role="application" aria-label="Mapa de riesgo por ciudad"></div>
-    <div class="leyMapa"><span><i style="background:#1e9e57"></i>Bajo</span><span><i style="background:#e8b400"></i>Moderado</span><span><i style="background:#d33a2c"></i>Alto</span><span style="color:var(--muted)">riesgo máximo del período</span></div>
-  </section>
+<main class="pg">
+  <div class="ttl">
+    <div><div class="eyebrow" id="eyebrow">Borrador <span class="b">/</span> Editor</div><h1>Riesgo meteorológico por sede</h1><div class="rango" id="rango">Descargando pronóstico…</div></div>
+    <div class="acts">
+      <button class="btn out" id="btnLoad">Actualizar pronóstico</button>
+      <button class="btn pri" id="btnEmit">Revisar y emitir →</button>
+    </div>
+  </div>
+  <div class="dtabs" id="dTabs" role="tablist" aria-label="Día del pronóstico"></div>
+  <div class="pnl" id="pnl">
+    <section class="mapCard" id="mapa">
+      <div id="rmap" role="application" aria-label="Mapa satelital de riesgo por sede"></div>
+      <div class="mapTit">Sudamérica</div>
+      <div class="leyMapa"><span><i style="background:#d33a2c"></i>Alto</span><span><i style="background:#e8b400"></i>Moderado</span><span><i style="background:#1e9e57"></i>Bajo</span></div>
+    </section>
+    <div class="pcol">
+      <section class="crd"><div class="crdH"><h2>Prioridad de revisión</h2><span class="prog" id="prioProg"></span><select id="fPais" aria-label="Filtrar por país"></select></div><div class="prio" id="prioList"></div></section>
+      <section class="crd ficha" id="ficha"></section>
+    </div>
+  </div>
+
+  <div class="toolsH"><h2>Elaboración</h2><span>Período, alcance, planilla, umbrales y publicación</span></div>
   <div class="col rz">
   <div class="bar">
     <label>Primer día<input type="date" id="fStart"></label>
@@ -43,8 +55,6 @@
     <label>Fecha de emisión<input type="date" id="fEmiDate"></label>
     <label>Hora de emisión (Chile)<input type="time" id="fEmiTime" value="20:00"></label>
     <div class="acts">
-      <button id="btnLoad" class="pri">Actualizar pronóstico</button>
-      <button id="btnEmit" class="pri" style="background:#1e9e57;border-color:#3ccf7f">Emitir pronóstico</button>
       <button id="btnPdf">PDF</button>
       <button id="btnDocx">Word</button>
         <button id="btnXls">Excel</button>
@@ -71,7 +81,7 @@
   </details>
 
   <div class="tabs" id="tabs">
-    <button data-t="ciudades" class="on">Ciudades</button>
+    <button data-t="ciudades" class="on">Semana</button>
     <button data-t="plan">Planilla</button>
     <button data-t="detalle">Detalle</button>
     <button data-t="config">Umbrales</button>
@@ -213,15 +223,15 @@
   </section>
 
   </div>
-</div>
-<footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>Desarrollo: CF Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+</main>
+<footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
 <div id="modalHost"></div>
 
 <script src="riesgo.js"></script>
 <script>
 "use strict";
 EDITABLE=true;
-const LS="riesgo_editor_v1", LSPUB="riesgo_pub_v1";
+const LS="riesgo_editor_v1", LSPUB="riesgo_pub_v1", LSREV="riesgo_revision_v1";
 const MODELS=[{key:"best",label:"Best match",param:null},{key:"ecmwf",label:"ECMWF IFS",param:"ecmwf_ifs025"},{key:"gfs",label:"NCEP GFS",param:"gfs_seamless"},{key:"icon",label:"DWD ICON",param:"icon_seamless"}];
 const ENS=["ecmwf","gfs","icon"];
 const DAILY="weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max,apparent_temperature_max,uv_index_max";
@@ -349,7 +359,43 @@ function computeAll(){
 }
 
 /* ---------- render ---------- */
-function renderAll(){renderStatus();renderKpis();renderCities();renderPlan();renderMap();renderSiteSelect();renderDetail()}
+function renderAll(){if(REV_KEY!==revKey())cargarRev();marcarCambios();renderStatus();renderKpis();renderCities();renderPlan();renderPanel();renderSiteSelect();renderDetail()}
+/* ---------- revisión por sede ---------- */
+let REV_KEY=null;
+function revKey(){return DATES.join(",")}
+function firmaSede(id){return JSON.stringify(DATES.map(d=>{const c=CELLS[id]&&CELLS[id][d];return c?[c.tmin,c.tmax,c.wlo,c.whi,c.pmed,c.tap,c.uv,c.code,c.risk]:null}))}
+function cargarRev(){REV_KEY=revKey();const j=lsGet(LSREV);REV=j&&j.key===REV_KEY&&j.sites?j.sites:{}}
+function guardarRev(){lsSet(LSREV,{key:REV_KEY,sites:REV})}
+function marcarCambios(){Object.keys(REV).forEach(id=>{REV[id].cambio=!!REV[id].firma&&REV[id].firma!==firmaSede(id)})}
+onReview=id=>{
+  if(REV[id])delete REV[id];
+  else REV[id]={t:new Date().toISOString(),por:PORTAL?(PORTAL.nombre||PORTAL.usuario):(pubCfg().name||""),firma:firmaSede(id)};
+  guardarRev();renderPanel();
+  if(REV[id]){const sig=sitiosPrioridad().find(s=>worstRisk(s)>0&&!REV[s.id]);toast(sig?`Revisada. Siguiente pendiente: ${sig.nombre}`:"Revisada")}
+};
+onVerModelos=id=>{setTab("detalle");$("fSite").value=id;renderDetail();$("tabs").scrollIntoView({behavior:"smooth",block:"start"})};
+function revisarYEmitir(){
+  if(!DATES.length){toast("Primero descargue el pronóstico");return}
+  const A=activeSites();if(!A.length){toast("No hay ciudades seleccionadas");return}
+  marcarCambios();
+  const n=[0,0,0];A.forEach(s=>n[worstRisk(s)]++);
+  const R0=A.filter(s=>worstRisk(s)>0),pend=R0.filter(s=>!REV[s.id]),camb=R0.filter(s=>REV[s.id]&&REV[s.id].cambio);
+  const lista=a=>a.map(s=>`<b>${esc(s.nombre)}</b> (${RISK_TXT[worstRisk(s)].toLowerCase()})`).join(", ");
+  let msg="";
+  if(pend.length)msg+=`<div class="motivo m1" style="font-size:14px">${SVGI.edit}<span>Quedan <b>${pend.length}</b> sede${pend.length>1?"s":""} en riesgo sin revisar: ${lista(pend)}.</span></div>`;
+  if(camb.length)msg+=`<div class="motivo m1" style="font-size:14px">${SVGI.edit}<span>Cambiaron después de revisarse: ${lista(camb)}.</span></div>`;
+  if(!pend.length&&!camb.length)msg+=`<div class="motivo m0" style="font-size:14px">${SVGI.ok}<span>${R0.length?"Todas las sedes en riesgo están revisadas.":"No hay sedes en riesgo moderado o alto."}</span></div>`;
+  $("modalHost").innerHTML=`<div class="mbg" id="ebg"><div class="modal"><h3>Revisar y emitir</h3>
+    <div class="meta">${A.length} sedes · ${DATES.length} día${DATES.length>1?"s":""} (${esc(rangoTxt())}) · emisión ${esc(longDate($("fEmiDate").value))}, ${esc($("fEmiTime").value||"20:00")} Hrs (Chile)</div>
+    <p style="margin:4px 0 10px"><span class="bdg b2" style="min-width:0">${n[2]} alto</span> <span class="bdg b1" style="min-width:0">${n[1]} moderado</span> <span class="bdg b0" style="min-width:0">${n[0]} bajo</span> <span class="note">· riesgo máximo del período</span></p>
+    ${msg}
+    <div class="btns">${pend.length?'<button id="eRev">Revisar pendientes</button>':'<button id="eNo">Cancelar</button>'}<button class="pri" id="eOk">${pend.length||camb.length?"Emitir igual":"Emitir pronóstico"}</button></div></div></div>`;
+  const cerrar=()=>$("modalHost").innerHTML="";
+  if($("eNo"))$("eNo").onclick=cerrar;
+  if($("eRev"))$("eRev").onclick=()=>{cerrar();const s=pend[0],d=DATES.find(x=>(CELLS[s.id][x]||{}).risk===worstRisk(s));SEL_DAY=d||SEL_DAY;selectSite(s.id,true);window.scrollTo({top:0,behavior:"smooth"})};
+  $("eOk").onclick=()=>{cerrar();emitir()};
+  $("ebg").onclick=e=>{if(e.target.id==="ebg")cerrar()};
+}
 function renderStatus(){
   if(!LOADED_AT){$("status").textContent="Sin datos cargados.";return}
   const utc=LOADED_AT.toISOString().slice(0,16).replace("T"," ")+" UTC";
@@ -361,7 +407,7 @@ function renderDetail(){
   if($("t-detalle").classList.contains("hidden")||!DATES.length||typeof Chart==="undefined")return;
   const sid=$("fSite").value,s=S.sites.find(x=>x.id===sid),i=FETCHED_SITES.indexOf(sid);if(!s||i<0)return;
   $("siteInfo").innerHTML=`${s.lat.toFixed(2)}°, ${s.lon.toFixed(2)}° · ${TZ[s.pais]}${DATA.best&&DATA.best[i]?` · elevación del modelo ${Math.round(DATA.best[i].elevation)} m`:""}`;
-  Chart.defaults.color="#c9d9ea";Chart.defaults.borderColor="#1d3a58";
+  Chart.defaults.color="#3e5268";Chart.defaults.borderColor="#dbe3ec";
   const src=DATA.best&&DATA.best[i]&&DATA.best[i].hourly?DATA.best[i]:(DATA.gfs&&DATA.gfs[i]);
   if(src&&src.hourly){
     const H=src.hourly,lab=H.time.map(t=>dayLabel(t.slice(0,10),false)+" "+t.slice(11,13)+"h");
@@ -492,11 +538,11 @@ async function emitir(){
     const keep=["tmin","tmax","wlo","whi","plo","phi","pmed","pprob","tap","uv","code","isoLo","isoHi","risk","why"];
     const cells={};A.forEach(s=>{cells[s.id]={};DATES.forEach(d=>{const x=CELLS[s.id][d];cells[s.id][d]=Object.fromEntries(keep.map(k=>[k,x[k]]))})});
     const snap={v:1,id,emitido:now.toISOString(),por:c.name,emision:{fecha:$("fEmiDate").value,hora:$("fEmiTime").value||"20:00"},
-      pdf:clone(S.pdf),thr:clone(S.thr),dates:DATES.slice(),sites:clone(A),cells};
+      pdf:clone(S.pdf),thr:clone(S.thr),dates:DATES.slice(),sites:clone(A),cells,revisadas:Object.keys(REV).filter(id=>A.some(s=>s.id===id))};
     if(PORTAL){
       const r=await api("emisiones",{method:"POST",body:snap});
       log.innerHTML=`<b style="color:#3ccf7f">Emisión publicada</b> (${esc(r.id)}): ${A.length} ciudades, ${dayLabel(DATES[0],false)} a ${dayLabel(DATES[DATES.length-1],false)}.`;
-      toast("Pronóstico emitido");loadHist();return;
+      toast("Pronóstico emitido");$("eyebrow").innerHTML=`Emitido ${esc(snap.emision.hora)} Hrs <span class="b">/</span> Editor`;loadHist();return;
     }
     // índice: confirma que la clave coincide antes de escribir
     let idx=[];const envIdx=await ghRead(c,"indice.json",c.token);
@@ -509,7 +555,7 @@ async function emitir(){
     log.innerHTML=`<b style="color:#3ccf7f">Emisión publicada</b> (${esc(id)}): ${A.length} ciudades, ${dayLabel(DATES[0],false)} a ${dayLabel(DATES[DATES.length-1],false)}.`;
     toast("Pronóstico emitido");loadHist();
   }catch(e){log.innerHTML=`<b style="color:#ff8a7a">No se pudo emitir.</b> ${esc(e.message)}`;setTab("pub");toast("Error al emitir")}
-  finally{btn.disabled=false;btn.textContent="Emitir pronóstico"}
+  finally{btn.disabled=false;btn.textContent="Revisar y emitir →"}
 }
 
 /* ---------- usuarios (solo administrador del portal) ---------- */
@@ -634,19 +680,17 @@ function modoDemo(){
   // Vista de demostración: mismo pronóstico en vivo, sin edición ni emisión (riesgo/editor.html#demo)
   EDITABLE=false;
   document.title="Pronóstico de riesgo meteorológico · Demostración";
-  document.querySelector(".logo .tx").textContent="Demostración · pronóstico en vivo por ciudad";
+  $("eyebrow").innerHTML='Demostración <span class="b">/</span> pronóstico en vivo';$("seg").classList.add("hidden");onReview=null;
   ["btnEmit"].forEach(id=>$(id).classList.add("hidden"));
   document.querySelectorAll('#tabs [data-t="config"],#tabs [data-t="pub"]').forEach(b=>b.classList.add("hidden"));
   document.querySelectorAll(".legend span").forEach(sp=>{if(/editada|Toque una celda/.test(sp.textContent))sp.remove()});
-  document.querySelector(".nav.rnav").classList.add("hidden");
   const n=document.querySelector(".scope .in > p.note");if(n)n.textContent="Vista de demostración: valores del modelo sin revisión del pronosticador.";
 }
 async function init(){
   const modo=await detectarPortal();
   if(modo==="fuera")return;
   if(modo==="portal"){
-    document.querySelector(".nav.rnav").classList.add("hidden");
-    $("ubar").classList.remove("hidden");barraUsuario($("ubar"),'<a href="./">Ver como cliente</a>');
+    $("ubar").classList.remove("hidden");barraUsuario($("ubar"),"");
     $("pubPortal").classList.remove("hidden");$("pubGit").classList.add("hidden");
     document.querySelector('#tabs [data-t="ver"]').classList.remove("hidden");
     $("vLoad").onclick=cargarVer;$("vCiudad").onchange=renderVerDet;
@@ -664,7 +708,7 @@ async function init(){
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
   document.querySelectorAll("[data-pre]").forEach(b=>b.onclick=()=>preset(b.dataset.pre));
   $("fStart").onchange=$("fEnd").onchange=rangeChanged;
-  $("btnLoad").onclick=loadAll;$("btnEmit").onclick=emitir;
+  $("btnLoad").onclick=loadAll;$("btnEmit").onclick=revisarYEmitir;
   $("btnPdf").onclick=()=>{EMI={fecha:$("fEmiDate").value,hora:$("fEmiTime").value||"20:00"};makePdf().catch(e=>{console.error(e);toast("Error al generar PDF: "+e.message)})};
   $("btnXls").onclick=makeXls;$("btnDocx").onclick=()=>(EMI={fecha:$("fEmiDate").value,hora:$("fEmiTime").value||"20:00"},makeDocx()).catch(e=>{console.error(e);toast("Error al generar Word: "+e.message)});$("fSite").onchange=renderDetail;
   $("selAll").onclick=()=>{S.sites.forEach(s=>S.sel[s.id]=true);save();renderScope();if(DATES_ALL.length)renderAll()};
@@ -683,7 +727,7 @@ async function init(){
   $("btnEditsClear").onclick=()=>{S.edits={};save();recalc();toast("Ediciones borradas")};
   $("pTitle").onchange=e=>{S.pdf.title=e.target.value;save()};$("pAuthor").onchange=e=>{S.pdf.author=e.target.value;save()};
   $("btnCfgSave").onclick=savePub;$("btnTest").onclick=()=>{savePub();loadHist()};
-  renderScope();renderMap();renderPlan();loadAll();
+  renderScope();renderPanel();renderPlan();loadAll();
 }
 init();
 </script>
