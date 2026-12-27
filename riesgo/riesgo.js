@@ -335,14 +335,15 @@ function valoresObs(o){const v=[];
   return v.join("")}
 function obsBloque(s){
   const o=OBS&&OBS.sitios&&OBS.sitios[s.id];if(!o)return"";
-  const fuentes=[o.dmc,o.metar].filter(f=>f&&f.ok),fresca=f=>Date.now()/1000-f.t<5400;
-  const p=fuentes.find(fresca)||fuentes[0];
-  if(!p)return `<div class="obsb"><div class="obst"><b>Condición actual</b></div><div class="obsn">Sin observaciones recientes de ${esc(o.metar?o.metar.codigo:"la estación")}.</div></div>`;
+  // solo estaciones en línea: con dato de menos de 90 minutos
+  const enLinea=f=>f&&f.ok&&Date.now()/1000-f.t<5400;
+  const fuentes=[...(o.dmcTodas||[o.dmc]),o.metar].filter(enLinea);
+  const p=fuentes[0];
+  if(!p)return"";
   const sec=fuentes.find(f=>f!==p);
   const etiq=f=>`${esc(f.nombre)} · ${f.fuente==="METAR"?"METAR "+esc(f.codigo):"DMC"} · ${String(f.km).replace(".",",")} km`;
   let h=`<div class="obsb"><div class="obst"><b>Condición actual</b> · ${horaObs(p.t,s)}</div><div class="obsv">${valoresObs(p)}</div><div class="obsf">${etiq(p)}</div>`;
   if(p.km>20)h+=`<div class="obsw">Referencia lejana (${String(p.km).replace(".",",")} km): puede no representar lo que ocurre en la sede.</div>`;
-  if(!fresca(p))h+=`<div class="obsw">El último dato tiene más de 90 minutos.</div>`;
   if(p.qc)h+=`<div class="obsw">Control de calidad: ${esc(p.qc.join("; "))}.</div>`;
   if(sec)h+=`<div class="obss">También: ${etiq(sec)}, ${horaObs(sec.t,s)} — ${valoresObs(sec).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}</div>`;
   return h+`</div>`;

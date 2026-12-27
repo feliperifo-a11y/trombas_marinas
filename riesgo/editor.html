@@ -206,7 +206,7 @@
       </div>
     </div>
     <div class="box"><h2>Estaciones de referencia por sede</h2>
-      <p class="note">Estado de las observaciones que usa la ficha de cada sede. En Chile, la estación de la Dirección Meteorológica de Chile (DMC) es la principal cuando tiene datos de menos de 90 minutos; el METAR del aeropuerto queda como respaldo. Se actualiza cada 12 minutos.</p>
+      <p class="note">Estado de las observaciones que usa la ficha de cada sede. En Chile, la estación de la Dirección Meteorológica de Chile (DMC) es la principal y el METAR del aeropuerto queda como respaldo. Solo se muestran estaciones en línea (datos de menos de 90 minutos). Se actualiza cada 12 minutos.</p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button id="eLoad">Revisar estaciones</button><span class="note" id="eMsg" style="margin:0"></span></div>
       <div style="overflow-x:auto" id="eTabla" class="note">Presione "Revisar estaciones".</div></div>
     <div class="kpis" id="vKpis"></div>
@@ -655,11 +655,13 @@ async function cargarEstaciones(forzar){
   const edad=t=>t?Math.round((Date.now()/1000-t)/60):null,est=f=>!f?"–":f.ok?(edad(f.t)<=90?`<b style="color:#13703c">● Al día</b>`:`<b style="color:#8a6200">● Atrasada</b>`):`<b style="color:#b3261e">● ${esc(f.error||"Sin datos")}</b>`;
   const hora=(f,s)=>f&&f.ok?horaObs(f.t,s):"";
   $("eMsg").innerHTML=`Consulta ${new Date(d.t).toLocaleString("es-CL",{timeZone:TZ.CL,dateStyle:"short",timeStyle:"short"})}`+(d.dmcConfigurada?"":` · <b style="color:#8a6200">DMC sin credenciales</b>`)+(d.estado&&d.estado.metarError?` · METAR: ${esc(d.estado.metarError)}`:"");
-  const filas=S.sites.map(s=>{const o=d.sitios[s.id]||{},m=o.metar,dm=o.dmcTodas||[];
-    const dmTxt=dm.length?dm.map(f=>`${esc(f.codigo)} ${esc(f.nombre)} (${String(f.km).replace(".",",")} km)<br>${est(f)} <small>${hora(f,s)}</small>`).join("<hr style='border:0;border-top:1px dashed var(--line);margin:4px 0'>"):(s.pais==="CL"?"<small>Sin estación asignada</small>":"<small>No aplica</small>");
-    const princ=o.dmc&&o.dmc.ok&&edad(o.dmc.t)<=90?"DMC":(m&&m.ok?"METAR":"–");
-    return `<tr><td class="l"><b>${esc(s.nombre)}</b><br><small>${PAIS[s.pais]}</small></td><td class="l">${m?`${esc(m.codigo)} ${esc(m.nombre)} (${m.km} km)${m.parcial?" ◐":""}<br>${est(m)} <small>${hora(m,s)}</small>`:"–"}</td><td class="l">${dmTxt}</td><td><b>${princ}</b></td></tr>`}).join("");
-  $("eTabla").innerHTML=`<table class="grid"><thead><tr><th>Sede</th><th>METAR (aeropuerto)</th><th>DMC</th><th>Usa</th></tr></thead><tbody>${filas}</tbody></table><p class="note">◐ estación que no reporta de noche. Fuentes: aviationweather.gov (NOAA) y Dirección Meteorológica de Chile.</p>`;
+  const enLinea=f=>f&&f.ok&&edad(f.t)<=90;
+  let fuera=0;
+  const filas=S.sites.map(s=>{const o=d.sitios[s.id]||{};
+    const todas=[...(o.dmcTodas||[]),o.metar].filter(Boolean),on=todas.filter(enLinea);fuera+=todas.length-on.length;
+    const lista=on.length?on.map((f,k)=>`${k===0?"<b>":""}${esc(f.nombre)}${k===0?"</b>":""} · ${f.fuente==="METAR"?"METAR "+esc(f.codigo):"DMC "+esc(f.codigo)} · ${String(f.km).replace(".",",")} km${f.parcial?" ◐":""} <small>— ${hora(f,s)}</small>${f.km>20?' <small style="color:#8a6200">(lejana)</small>':""}`).join("<br>"):'<small style="color:var(--muted)">Sin estaciones en línea</small>';
+    return `<tr><td class="l"><b>${esc(s.nombre)}</b><br><small>${PAIS[s.pais]}</small></td><td class="l">${lista}</td></tr>`}).join("");
+  $("eTabla").innerHTML=`<table class="grid"><thead><tr><th>Sede</th><th>Estaciones en línea (la primera es la que usa la ficha)</th></tr></thead><tbody>${filas}</tbody></table><p class="note">Solo estaciones con datos de los últimos 90 minutos${fuera?` (${fuera} sin datos recientes, ocultas)`:""}. ◐ no reporta de noche. Fuentes: aviationweather.gov (NOAA) y Dirección Meteorológica de Chile.</p>`;
 }
 
 /* ---------- verificación ---------- */
