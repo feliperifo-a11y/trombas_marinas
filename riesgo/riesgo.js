@@ -638,8 +638,8 @@ function filasEventos(){
 /* ===================== Compartir por WhatsApp ===================== */
 function fechaCorta(d){return new Intl.DateTimeFormat("es-CL",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(d+"T12:00:00Z")).replace(/\./g,"").replace(",","")}
 function listaDias(ds){const t=ds.map(d=>dayLabel(d,false).toLowerCase());return t.length<=1?t.join(""):t.slice(0,-1).join(", ")+" y "+t[t.length-1]}
-function textoWhatsApp(link,borrador){
-  const A=activeSites(),L=[[],[],[]];
+function textoWhatsApp(link,borrador,ids){
+  const A=activeSites().filter(s=>!ids||ids.has(s.id)),L=[[],[],[]];
   A.forEach(s=>{const w=worstRisk(s);if(w<=0){L[0].push(s);return}
     const ds=DATES.filter(d=>(CELLS[s.id][d]||{}).risk===w);
     const top=ds.map(d=>({d,c:CELLS[s.id][d]})).sort((a,b)=>severidad(b.c,s)-severidad(a.c,s))[0];
@@ -654,7 +654,9 @@ function textoWhatsApp(link,borrador){
   m+=`Emisión: ${fe}\nPeríodo: ${rangoTxt()}\n`;
   if(L[2].length)m+=`\n🔴 *Riesgo alto*\n${L[2].map(x=>x.t).join("\n")}\n`;
   if(L[1].length)m+=`\n🟡 *Riesgo moderado*\n${L[1].map(x=>x.t).join("\n")}\n`;
-  m+=L[1].length||L[2].length?`\n🟢 ${L[0].length===A.length?"Todas las sedes":L[0].length+" sede"+(L[0].length===1?"":"s")} con riesgo bajo${L[0].length&&L[0].length<=4?": "+L[0].map(s=>s.nombre).join(", "):""}.\n`:`\n🟢 Todas las sedes con riesgo bajo en el período.\n`;
+  const tot=activeSites().length,parcial=A.length<tot;
+  if(!A.length)m+=`\n(Sin sedes seleccionadas)\n`;
+  else m+=L[1].length||L[2].length?`\n🟢 ${L[0].length===A.length?(parcial?"Las demás sedes seleccionadas":"Todas las sedes"):L[0].length+" sede"+(L[0].length===1?"":"s")} con riesgo bajo${L[0].length&&L[0].length<=4?": "+L[0].map(s=>s.nombre).join(", "):""}.\n`:`\n🟢 ${parcial?(A.length===1?"*"+A[0].nombre+"*":"Las "+A.length+" sedes seleccionadas")+" con":"Todas las sedes con"} riesgo bajo en el período.\n`;
   if(link)m+=`\nDetalle: ${link}\n`;
   m+=`\nElaborado por ${autorTxt()}`;
   return m;
@@ -663,16 +665,29 @@ function compartirWhatsApp(opt){
   opt=opt||{};
   if(!DATES.length){toast("No hay pronóstico cargado");return}
   const host=$("modalHost");if(!host)return;
-  const txt=textoWhatsApp(opt.link,opt.borrador);
+  const A=activeSites().map(s=>({s,w:worstRisk(s)})).sort((a,b)=>b.w-a.w||a.s.nombre.localeCompare(b.s.nombre,"es"));
+  let guard=null;try{guard=JSON.parse(localStorage.getItem("wa_sedes")||"null")}catch(e){}
+  const sel=new Set(Array.isArray(guard)&&guard.some(id=>A.some(x=>x.s.id===id))?guard.filter(id=>A.some(x=>x.s.id===id)):A.map(x=>x.s.id));
+  const txt=textoWhatsApp(opt.link,opt.borrador,sel);
+  const dot=w=>`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${w<0?"#b8c2cc":RISK_HEX[w]};margin-right:5px"></i>`;
   const puedeArchivo=opt.pdf!==false&&!!(navigator.canShare&&navigator.share&&(()=>{try{return navigator.canShare({files:[new File([""],"a.pdf",{type:"application/pdf"})]})}catch(e){return false}})());
   host.innerHTML=`<div class="mbg" id="wbg"><div class="modal"><h3>Compartir por WhatsApp</h3>
-    <div class="meta">${opt.borrador?"<b style=\"color:#8a6200\">Atención: es un borrador, todavía no se ha emitido.</b> ":""}Revise o ajuste el mensaje antes de enviarlo. Incluye solo las sedes y los días seleccionados.</div>
+    <div class="meta">${opt.borrador?"<b style=\"color:#8a6200\">Atención: es un borrador, todavía no se ha emitido.</b> ":""}Elija las sedes que quiere incluir y revise el mensaje antes de enviarlo.</div>
+    <div class="wsel"><div class="wsel-h"><b>Sedes en el mensaje</b> <span id="wCnt"></span><span class="wsel-b"><button data-q="todas">Todas</button><button data-q="riesgo">Solo con riesgo</button><button data-q="ninguna">Ninguna</button></span></div>
+    <div class="wsel-l">${A.map(({s,w})=>`<label><input type="checkbox" value="${s.id}"${sel.has(s.id)?" checked":""}>${dot(w)}${esc(s.nombre)} <small>${PAIS[s.pais]||""}</small></label>`).join("")}</div></div>
     <textarea id="wTxt" rows="14" style="width:100%;font-size:13px;line-height:1.4;resize:vertical">${esc(txt)}</textarea>
     <div class="btns"><button id="wNo">Cancelar</button><button id="wCopy">Copiar texto</button>${puedeArchivo?'<button id="wPdf">Compartir con PDF</button>':""}<button class="pri" id="wOk" style="background:#1fa855;border-color:#1fa855">Abrir WhatsApp</button></div></div></div>`;
   const cerrar=()=>host.innerHTML="",val=()=>$("wTxt").value;
+  const rehacer=()=>{$("wTxt").value=textoWhatsApp(opt.link,opt.borrador,sel);$("wCnt").textContent=`(${sel.size} de ${A.length})`;
+    try{localStorage.setItem("wa_sedes",JSON.stringify([...sel]))}catch(e){}};
+  host.querySelectorAll(".wsel-l input").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.value):sel.delete(c.value);rehacer()});
+  host.querySelectorAll(".wsel-b button").forEach(b=>b.onclick=()=>{const q=b.dataset.q;sel.clear();
+    A.forEach(({s,w})=>{if(q==="todas"||(q==="riesgo"&&w>0))sel.add(s.id)});
+    host.querySelectorAll(".wsel-l input").forEach(c=>c.checked=sel.has(c.value));rehacer()});
+  $("wCnt").textContent=`(${sel.size} de ${A.length})`;
   $("wNo").onclick=cerrar;$("wbg").onclick=e=>{if(e.target.id==="wbg")cerrar()};
   $("wCopy").onclick=async()=>{try{await navigator.clipboard.writeText(val());toast("Texto copiado")}catch(e){$("wTxt").select();document.execCommand("copy");toast("Texto copiado")}};
-  $("wOk").onclick=()=>{window.open("https://wa.me/?text="+encodeURIComponent(val()),"_blank","noopener");cerrar()};
+  $("wOk").onclick=()=>{if(!sel.size){toast("Seleccione al menos una sede");return}window.open("https://wa.me/?text="+encodeURIComponent(val()),"_blank","noopener");cerrar()};
   if($("wPdf"))$("wPdf").onclick=async()=>{const b=$("wPdf");b.disabled=true;b.innerHTML='<span class="spin"></span>Preparando PDF…';
     try{const blob=await makePdf({blob:true});if(!blob)throw new Error("sin PDF");
       await navigator.share({text:val(),files:[new File([blob],fileBase()+".pdf",{type:"application/pdf"})]});cerrar()}
