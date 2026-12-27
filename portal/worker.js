@@ -380,7 +380,7 @@ function controlCalidad(o) {
 async function leerMetarActual(env) {
   const ids = [...new Set(Object.values(ESTACIONES).map(e => e[0]))];
   const base = env.METAR_URL || "https://aviationweather.gov/api/data/metar";
-  const r = await fetch(`${base}?ids=${ids.join(",")}&hours=3&format=json`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (condicion actual)" } });
+  const r = await fetch(`${base}?ids=${ids.join(",")}&hours=3&format=json`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (condicion actual)" }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error("aviationweather.gov respondió " + r.status);
   const ult = {};
   for (const o of await r.json()) if (o && o.icaoId && o.obsTime && (!ult[o.icaoId] || o.obsTime > ult[o.icaoId].obsTime)) ult[o.icaoId] = o;
@@ -389,9 +389,10 @@ async function leerMetarActual(env) {
 async function leerDmc(env, codigo) {
   const base = env.DMC_URL || "https://climatologia.meteochile.gob.cl/application/servicios";
   const q = new URLSearchParams({ usuario: env.DMC_USUARIO, token: env.DMC_TOKEN });
-  const r = await fetch(`${base}/getDatosRecientesEma/${codigo}?${q}`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (condicion actual)" } });
+  const r = await fetch(`${base}/getDatosRecientesEma/${codigo}?${q}`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (condicion actual)", "Accept": "application/json" }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error("la DMC respondió " + r.status);
-  const j = await r.json();
+  const txt = await r.text();
+  let j; try { j = JSON.parse(txt); } catch (e) { throw new Error("la DMC no entregó datos (" + (txt.slice(0, 60).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || "respuesta vacía") + ")"); }
   const de = Array.isArray(j.datosEstaciones) ? j.datosEstaciones[0] : j.datosEstaciones;
   const datos = (de && de.datos) || [];
   const ts = d => Date.parse(String(d.momento).replace(" ", "T") + "Z");
@@ -431,13 +432,15 @@ async function condicionActual(env, forzar) {
     estado.metar[icao] = "ok";
   }
   if (env.DMC_USUARIO && env.DMC_TOKEN) {
-    for (const [id, lista] of Object.entries(DMC_EST)) {
-      const filas = [];
-      for (const [codigo, nombre, km] of lista) {
-        let r; try { r = await leerDmc(env, codigo); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
-        filas.push(Object.assign({ fuente: "DMC", codigo, nombre, km }, r));
-        estado.dmc[codigo] = r.ok ? "ok" : r.error;
-      }
+    // todas las estaciones en paralelo, con tiempo límite, para no bloquear la respuesta
+    const pares = Object.entries(DMC_EST).flatMap(([id, lista]) => lista.map(e => [id, e]));
+    const res = await Promise.all(pares.map(async ([id, [codigo, nombre, km]]) => {
+      let r; try { r = await leerDmc(env, codigo); } catch (e) { r = { ok: false, error: e && e.name === "TimeoutError" ? "la DMC no respondió a tiempo" : String(e.message || e) }; }
+      estado.dmc[codigo] = r.ok ? "ok" : r.error;
+      return [id, Object.assign({ fuente: "DMC", codigo, nombre, km }, r)];
+    }));
+    for (const [id] of Object.entries(DMC_EST)) {
+      const filas = res.filter(x => x[0] === id).map(x => x[1]);
       // principal: la primera con dato de menos de 90 minutos; si no hay, la primera con dato
       const fresca = filas.find(f => f.ok && Date.now() / 1000 - f.t < 5400) || filas.find(f => f.ok) || filas[0];
       sitios[id] = Object.assign(sitios[id] || {}, { dmc: fresca, dmcTodas: filas });
