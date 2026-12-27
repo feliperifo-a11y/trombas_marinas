@@ -153,6 +153,20 @@ async function api(req, env, url) {
     return json(r);
   }
 
+  /* condición actual: METAR y estaciones de la DMC (todos los usuarios, filtrado por sus ciudades) */
+  if (p === "/api/obs/actual" && m === "GET") {
+    const d = await condicionActual(env, false);
+    const permitidas = ses.rol === "cliente" && Array.isArray(ses.ciudades) && ses.ciudades.length ? new Set(ses.ciudades) : null;
+    const sitios = {};
+    for (const [id, o] of Object.entries(d.sitios || {})) if (!permitidas || permitidas.has(id)) sitios[id] = o;
+    return json({ t: d.t, sitios });
+  }
+  if (p === "/api/obs/estado" && m === "GET") {
+    if (!esEditor) return json({ error: "Solo el equipo editor" }, 403);
+    const d = await condicionActual(env, url.searchParams.get("forzar") === "1" && esAdmin);
+    return json({ t: d.t, dmcConfigurada: !!(env.DMC_USUARIO && env.DMC_TOKEN), estado: d.estado || {}, sitios: d.sitios || {} });
+  }
+
   /* administración de usuarios */
   if (p === "/api/usuarios" && m === "GET") {
     if (!esAdmin) return json({ error: "Solo el administrador" }, 403);
@@ -329,4 +343,107 @@ async function verificacion(env, dias) {
   }
   const estaciones = Object.fromEntries(Object.entries(ESTACIONES).map(([k, v]) => [k, { icao: v[0], nombre: v[1], km: v[2] }]));
   return { desde: fechas[0], hasta: fechas[fechas.length - 1], filas, estaciones };
+}
+
+
+/* ================= Condición actual: METAR + red de estaciones de la DMC (Chile) ================= */
+/* Estaciones de la DMC cercanas a cada sede chilena (catastro de la DMC, dic-2026): [código, nombre, km a la sede].
+   La primera de cada lista es la principal; las demás, respaldo. */
+const DMC_EST = {
+  arica: [["180018", "Defensa Civil", 2.5], ["180016", "Universidad de Tarapacá", 0.3]],
+  iquique: [["200003", "Cavancha", 0.6], ["200010", "Universidad Arturo Prat", 4.6]],
+  calama: [["220026", "Chorrillos", 1.0], ["220006", "Calama DGA", 1.4]],
+  antofagasta: [["230002", "Universidad Católica del Norte", 3.6], ["230905", "Oficina Meteorológica", 5.6]],
+  copiapo: [["270007", "Copiapó DGA", 1.0], ["270009", "Universidad de Atacama", 1.8]],
+  laserena: [["290918", "Oficina Meteorológica", 1.5], ["290907", "Campex", 2.1]],
+  santiago: [["330110", "Cardenal Samoré", 1.5], ["330063", "Los Almendros, La Florida", 2.4]],
+  talcahuano: [["360905", "Hualpencillo", 1.3], ["360019", "Carriel Sur", 1.1]],
+  losangeles: [["370028", "Los Ángeles Sendos", 0.4], ["370050", "Los Ángeles DGA", 6.3]]
+};
+const OBS_TTL_MIN = 12;
+const num = v => { if (v == null) return null; const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : null; };
+const kmh = kt => kt == null ? null : Math.round(kt * KT);
+
+/* Control de calidad simple: límites físicos y ráfagas imposibles respecto del viento medio */
+function controlCalidad(o) {
+  const notas = [];
+  if (o.temp != null && (o.temp < -35 || o.temp > 50)) { notas.push(`temperatura ${o.temp} °C fuera de rango`); o.temp = null; }
+  if (o.viento != null && o.viento > 200) { notas.push(`viento ${o.viento} km/h fuera de rango`); o.viento = null; }
+  if (o.rafaga != null && (o.rafaga > 250 || (o.rafaga >= 80 && o.rafaga > 4 * Math.max(o.viento || 0, 10)))) {
+    notas.push(`ráfaga ${o.rafaga} km/h descartada (incoherente con viento medio ${o.viento ?? "–"} km/h)`); o.rafaga = null;
+  }
+  if (o.rafaga != null && o.viento != null && o.rafaga < o.viento) o.rafaga = o.viento;
+  if (notas.length) o.qc = notas;
+  return o;
+}
+
+async function leerMetarActual(env) {
+  const ids = [...new Set(Object.values(ESTACIONES).map(e => e[0]))];
+  const base = env.METAR_URL || "https://aviationweather.gov/api/data/metar";
+  const r = await fetch(`${base}?ids=${ids.join(",")}&hours=3&format=json`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (condicion actual)" } });
+  if (!r.ok) throw new Error("aviationweather.gov respondió " + r.status);
+  const ult = {};
+  for (const o of await r.json()) if (o && o.icaoId && o.obsTime && (!ult[o.icaoId] || o.obsTime > ult[o.icaoId].obsTime)) ult[o.icaoId] = o;
+  return ult;
+}
+async function leerDmc(env, codigo) {
+  const base = env.DMC_URL || "https://climatologia.meteochile.gob.cl/application/servicios";
+  const q = new URLSearchParams({ usuario: env.DMC_USUARIO, token: env.DMC_TOKEN });
+  const r = await fetch(`${base}/getDatosRecientesEma/${codigo}?${q}`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (condicion actual)" } });
+  if (!r.ok) throw new Error("la DMC respondió " + r.status);
+  const j = await r.json();
+  const de = Array.isArray(j.datosEstaciones) ? j.datosEstaciones[0] : j.datosEstaciones;
+  const datos = (de && de.datos) || [];
+  const ts = d => Date.parse(String(d.momento).replace(" ", "T") + "Z");
+  const conDato = datos.filter(d => d && d.momento && (num(d.temperatura) != null || num(d.fuerzaDelViento) != null || num(d.fuerzaDelVientoPromedio10Minutos) != null))
+    .sort((a, b) => ts(b) - ts(a));
+  if (!conDato.length) return { ok: false, error: "sin datos recientes" };
+  const u = conDato[0], t0 = ts(u), hora = conDato.filter(d => t0 - ts(d) <= 3600e3);
+  const maxDe = k => { const v = hora.map(d => num(d[k])).filter(x => x != null); return v.length ? Math.max(...v) : null; };
+  const sumaDe = k => { const v = hora.map(d => num(d[k])).filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) * 10) / 10 : null; };
+  const o = {
+    ok: true, t: Math.round(t0 / 1000),
+    temp: num(u.temperatura),
+    viento: kmh(num(u.fuerzaDelVientoPromedio10Minutos) ?? num(u.fuerzaDelVientoPromedio2Minutos) ?? num(u.fuerzaDelViento)),
+    dir: num(u.direccionDelVientoPromedio10Minutos) ?? num(u.direccionDelVientoPromedio2Minutos) ?? num(u.direccionDelViento),
+    rafaga: kmh(maxDe("fuerzaDelViento10MinutosMax") ?? maxDe("fuerzaDelViento02MinutosMax")),
+    lluvia1h: sumaDe("aguaCaidaDelMinuto"), lluvia6h: num(u.aguaCaida6Horas), hr: num(u.humedadRelativa)
+  };
+  return controlCalidad(o);
+}
+
+async function condicionActual(env, forzar) {
+  const k = "obs:actual", prev = await env.RIESGO.get(k, "json");
+  if (!forzar && prev && Date.now() - Date.parse(prev.t) < OBS_TTL_MIN * 60e3) return prev;
+  const estado = { metar: {}, dmc: {} }, sitios = {};
+  let metar = {};
+  try { metar = await leerMetarActual(env); } catch (e) { estado.metarError = String(e.message || e); }
+  for (const [id, [icao, nombre, km]] of Object.entries(ESTACIONES)) {
+    const o = metar[icao], base = { fuente: "METAR", codigo: icao, nombre: nombre.replace(" ◐", ""), km, parcial: nombre.includes("◐") };
+    if (!o) { sitios[id] = { metar: Object.assign(base, { ok: false, error: "sin reporte en las últimas 3 horas" }) }; estado.metar[icao] = "sin datos"; continue; }
+    const cuerpo = (o.rawOb || "").split(" RMK")[0].split(" ").slice(2).join(" ");
+    const wx = ((o.wxString || "") + " " + cuerpo).split(/\s+/);
+    sitios[id] = { metar: controlCalidad(Object.assign(base, { ok: true, t: o.obsTime, temp: typeof o.temp === "number" ? o.temp : null,
+      viento: typeof o.wspd === "number" ? kmh(o.wspd) : null, dir: typeof o.wdir === "number" ? o.wdir : null,
+      rafaga: typeof o.wgst === "number" ? kmh(o.wgst) : null,
+      lluvia: wx.some(g => /^[-+]?(VC)?(SH|TS|FZ)?(RA|DZ|SN|GR|GS|PL)+$/.test(g)), tormenta: wx.some(g => /^[-+]?(VC)?TS/.test(g)),
+      visib: o.visib ?? null, crudo: o.rawOb || "" })) };
+    estado.metar[icao] = "ok";
+  }
+  if (env.DMC_USUARIO && env.DMC_TOKEN) {
+    for (const [id, lista] of Object.entries(DMC_EST)) {
+      const filas = [];
+      for (const [codigo, nombre, km] of lista) {
+        let r; try { r = await leerDmc(env, codigo); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+        filas.push(Object.assign({ fuente: "DMC", codigo, nombre, km }, r));
+        estado.dmc[codigo] = r.ok ? "ok" : r.error;
+      }
+      // principal: la primera con dato de menos de 90 minutos; si no hay, la primera con dato
+      const fresca = filas.find(f => f.ok && Date.now() / 1000 - f.t < 5400) || filas.find(f => f.ok) || filas[0];
+      sitios[id] = Object.assign(sitios[id] || {}, { dmc: fresca, dmcTodas: filas });
+    }
+  } else estado.dmcError = "faltan las credenciales DMC_USUARIO y DMC_TOKEN";
+  const d = { t: new Date().toISOString(), estado, sitios };
+  await env.RIESGO.put(k, JSON.stringify(d), { expirationTtl: 86400 });
+  return d;
 }
