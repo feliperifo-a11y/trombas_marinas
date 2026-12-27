@@ -49,6 +49,7 @@
         <button class="btn pri" id="btnPdf">Descargar PDF</button>
         <button class="btn" id="btnDocx">Word</button>
         <button class="btn" id="btnXls">Excel</button>
+        <button class="btn wa" id="btnWa" title="Compartir el resumen por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.9L2.2 21.8l4.8-1.3A9.8 9.8 0 1 0 12 2.2Zm0 17.8a8 8 0 0 1-4.1-1.1l-.3-.2-2.8.8.8-2.7-.2-.3A8 8 0 1 1 12 20Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.5 2.5 0 0 0 1.7-1.2 2 2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg>WhatsApp</button>
         <button class="btn hidden" id="btnOut">Salir</button>
       </div>
     </div>
@@ -105,6 +106,7 @@
 </main>
 <footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
 
+<div id="modalHost"></div>
 <script src="riesgo.js"></script>
 <script>
 "use strict";
@@ -182,7 +184,8 @@ $("fEmi").onchange=async()=>{
   try{const env=await ghRead(cfg,`historial/${id}.json`);if(!env)throw new Error("emisión no encontrada");show(await decryptJSON(env,PASS))}
   catch(e){toast("No se pudo abrir la emisión: "+e.message)}};
 $("btnPdf").onclick=()=>makePdf().catch(e=>{console.error(e);toast("Error al generar PDF: "+e.message)});
-$("btnXls").onclick=makeXls;$("btnDocx").onclick=()=>makeDocx().catch(e=>{console.error(e);toast("Error al generar Word: "+e.message)});$("btnOut").onclick=()=>PORTAL?salirPortal():logout();
+$("btnXls").onclick=makeXls;
+$("btnWa").onclick=()=>compartirWhatsApp({link:PORTAL?location.origin+"/":location.href,pdf:!PORTAL||PORTAL.rol!=="cliente"||(PORTAL.informes||[]).includes("pdf")});$("btnDocx").onclick=()=>makeDocx().catch(e=>{console.error(e);toast("Error al generar Word: "+e.message)});$("btnOut").onclick=()=>PORTAL?salirPortal():logout();
 $("selAll").onclick=()=>{S.sites.forEach(s=>S.sel[s.id]=true);savePrefs();renderScope();renderAll()};
 $("selNone").onclick=()=>{S.sites.forEach(s=>S.sel[s.id]=false);savePrefs();renderScope();renderAll()};
 tick();setInterval(tick,30000);
@@ -199,6 +202,7 @@ tick();setInterval(tick,30000);
     if(PORTAL.mapa===false){$("mapa").classList.add("hidden");$("pnl").classList.add("sinMapa")}
     const inf=Array.isArray(PORTAL.informes)?PORTAL.informes:["pdf","word","excel"];
     [["pdf","btnPdf"],["word","btnDocx"],["excel","btnXls"]].forEach(([k,id])=>{if(!inf.includes(k))$(id).classList.add("hidden")});
+    if(PORTAL.wa===false)$("btnWa").classList.add("hidden");
     try{
       const lst=await api("emisiones");IDX=lst.slice().reverse();
       show(await api("emisiones/actual"));

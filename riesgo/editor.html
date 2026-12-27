@@ -31,6 +31,7 @@
     <div><div class="eyebrow" id="eyebrow">Borrador <span class="b">/</span> Editor</div><h1>Riesgo meteorológico por sede</h1><div class="rango" id="rango">Descargando pronóstico…</div></div>
     <div class="acts">
       <button class="btn out" id="btnLoad">Actualizar pronóstico</button>
+      <button class="btn wa" id="btnWa" title="Compartir el resumen por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.9L2.2 21.8l4.8-1.3A9.8 9.8 0 1 0 12 2.2Zm0 17.8a8 8 0 0 1-4.1-1.1l-.3-.2-2.8.8.8-2.7-.2-.3A8 8 0 1 1 12 20Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.5 2.5 0 0 0 1.7-1.2 2 2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg>WhatsApp</button>
       <button class="btn pri" id="btnEmit">Revisar y emitir →</button>
     </div>
   </div>
@@ -184,6 +185,7 @@
         <label class="chip"><input type="checkbox" data-inf="pdf" checked> Informe PDF</label>
         <label class="chip"><input type="checkbox" data-inf="word" checked> Informe Word</label>
         <label class="chip"><input type="checkbox" data-inf="excel" checked> Planilla Excel</label>
+        <label class="chip"><input type="checkbox" id="uWa" checked> Compartir por WhatsApp</label>
       </div>
       <h4 style="margin:10px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Ciudades que puede ver <span style="text-transform:none;font-weight:400">(ninguna marcada = todas)</span></h4>
       <div class="chips" id="uCities"></div>
@@ -235,7 +237,7 @@ const LS="riesgo_editor_v1", LSPUB="riesgo_pub_v1", LSREV="riesgo_revision_v1";
 const MODELS=[{key:"best",label:"Best match",param:null},{key:"ecmwf",label:"ECMWF IFS",param:"ecmwf_ifs025"},{key:"gfs",label:"NCEP GFS",param:"gfs_seamless"},{key:"icon",label:"DWD ICON",param:"icon_seamless"}];
 const ENS=["ecmwf","gfs","icon"];
 const DAILY="weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max,apparent_temperature_max,uv_index_max";
-const HOURLY="temperature_2m,wind_speed_10m,wind_gusts_10m,precipitation,freezing_level_height";
+const HOURLY="temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,precipitation,freezing_level_height";
 const MAXD=7, MAXRANGE=16;
 let DATA={}, DATES_ALL=[], DAYOFF={}, LOADED_AT=null, MODEL_OK={}, FETCHED_SITES=[], chT=null, chW=null;
 S.edits={}; S.range={mode:"preset",k:"n5"};
@@ -344,8 +346,32 @@ function computeCell(i,date){
   if(c.whi!=null&&c.wlo!=null&&c.whi<c.wlo)c.whi=c.wlo;
   return c;
 }
+/* Horario del evento: series horarias de los modelos, mediana por hora y ventana en que se alcanza el umbral */
+const EVMAP={gust:["wind_gusts_10m","wind_gusts_10m_max","km/h"],wind:["wind_speed_10m","wind_speed_10m_max","km/h"],pp:["precipitation","precipitation_sum","mm"],
+  tmax:["temperature_2m","temperature_2m_max","°C"],tmin:["temperature_2m","temperature_2m_min","°C"],tap:["apparent_temperature","apparent_temperature_max","°C"],storm:["precipitation",null,"mm"]};
+function serieHoraria(k,i,v,date){const L0=DATA[k]&&DATA[k][i];if(!L0||!L0.hourly||!L0.hourly[v])return null;const o=[];L0.hourly.time.forEach((t,h)=>{if(t.slice(0,10)===date)o.push(L0.hourly[v][h])});return o.length?o:null}
+function computeEvent(i,date,s,c){
+  if(!c.risk)return null;const M=motivos(c,s);if(!M.length)return null;
+  const m=M[0],map=EVMAP[m.k];if(!map)return null;
+  const ens=ENS.filter(k=>MODEL_OK[k]===true),src=ens.length?ens:["best"];
+  const series=src.map(k=>serieHoraria(k,i,map[0],date)).filter(Boolean);if(!series.length)return null;
+  const lluvia=m.k==="pp"||m.k==="storm",inv=m.k==="tmin",n=Math.max(...series.map(x=>x.length));
+  const serie=[...Array(n)].map((_,h)=>{const x=med(series.map(sr=>sr[h]));return x==null?null:(lluvia?+x.toFixed(1):Math.round(x))});
+  const U=lluvia?umbral(s,"pp"):umbral(s,m.k),umb=lluvia?0.5:U.A;
+  const idx=f=>serie.map((v,h)=>v!=null&&f(v)?h:-1).filter(h=>h>=0);
+  let hrs=idx(v=>inv?v<=umb:v>=umb),aprox=false;
+  if(!hrs.length){aprox=true;const vals=serie.filter(v=>v!=null);if(!vals.length)return null;
+    const pk=inv?Math.min(...vals):Math.max(...vals);
+    hrs=lluvia?idx(v=>v>=0.1):idx(v=>inv?v<=pk+Math.abs(pk)*0.15+1:v>=pk*0.85)}
+  if(!hrs.length)return null;
+  const pkH=hrs.reduce((a,h)=>(inv?serie[h]<serie[a]:serie[h]>serie[a])?h:a,hrs[0]);
+  let nmod=0,ntot=0;
+  if(map[1]){const vals=src.map(k=>dayVal(k,i,map[1],date)).filter(x=>x!=null);ntot=vals.length;nmod=vals.filter(x=>inv?x<=U.A:x>=U.A).length}
+  return {k:m.k,lv:m.lv,ini:hrs[0],fin:hrs[hrs.length-1]+1,max:pkH,vmax:serie[pkH],u:map[2],umb,nmod,ntot,aprox,serie};
+}
+let EMITIDO=false;
 function computeAll(){
-  CELLS={};
+  CELLS={};EMITIDO=false;
   S.sites.forEach(s=>{
     const i=FETCHED_SITES.indexOf(s.id); if(i<0)return;
     CELLS[s.id]={};
@@ -353,6 +379,7 @@ function computeAll(){
       const auto=computeCell(i,d),e=S.edits[s.id+"|"+d]||null,c=Object.assign({},auto,e?e.v:{}),rk=riskOf(c,s);
       const fixed=e&&e.risk!=null&&e.risk!=="auto";
       c.risk=fixed?+e.risk:rk.lv;c.why=fixed?["Nivel fijado por el pronosticador"]:rk.why;c.edited=!!e;c.auto=auto;
+      c.ev=fixed?null:computeEvent(i,d,s,c);
       CELLS[s.id][d]=c;
     });
   });
@@ -535,14 +562,14 @@ async function emitir(){
   const log=$("pubLog");
   try{
     const now=new Date(), id=now.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
-    const keep=["tmin","tmax","wlo","whi","plo","phi","pmed","pprob","tap","uv","code","isoLo","isoHi","risk","why"];
+    const keep=["tmin","tmax","wlo","whi","plo","phi","pmed","pprob","tap","uv","ev","code","isoLo","isoHi","risk","why"];
     const cells={};A.forEach(s=>{cells[s.id]={};DATES.forEach(d=>{const x=CELLS[s.id][d];cells[s.id][d]=Object.fromEntries(keep.map(k=>[k,x[k]]))})});
     const snap={v:1,id,emitido:now.toISOString(),por:c.name,emision:{fecha:$("fEmiDate").value,hora:$("fEmiTime").value||"20:00"},
       pdf:clone(S.pdf),thr:clone(S.thr),dates:DATES.slice(),sites:clone(A),cells,revisadas:Object.keys(REV).filter(id=>A.some(s=>s.id===id))};
     if(PORTAL){
       const r=await api("emisiones",{method:"POST",body:snap});
       log.innerHTML=`<b style="color:#3ccf7f">Emisión publicada</b> (${esc(r.id)}): ${A.length} ciudades, ${dayLabel(DATES[0],false)} a ${dayLabel(DATES[DATES.length-1],false)}.`;
-      toast("Pronóstico emitido");$("eyebrow").innerHTML=`Emitido ${esc(snap.emision.hora)} Hrs <span class="b">/</span> Editor`;loadHist();return;
+      EMITIDO=true;toast("Pronóstico emitido");$("eyebrow").innerHTML=`Emitido ${esc(snap.emision.hora)} Hrs <span class="b">/</span> Editor`;loadHist();return;
     }
     // índice: confirma que la clave coincide antes de escribir
     let idx=[];const envIdx=await ghRead(c,"indice.json",c.token);
@@ -567,7 +594,7 @@ function uCities(){
 function uFill(u){
   $("uU").value=u?u.usuario:"";$("uU").disabled=!!u;$("uN").value=u?u.nombre||"":"";$("uR").value=u?u.rol:"cliente";
   $("uC").value="";$("uC").placeholder=u?"dejar en blanco para mantener la clave":"mínimo 6 caracteres";$("uA").checked=u?u.activo!==false:true;
-  $("uMapa").checked=u?u.mapa!==false:true;
+  $("uMapa").checked=u?u.mapa!==false:true;$("uWa").checked=u?u.wa!==false:true;
   const inf=u&&Array.isArray(u.informes)?u.informes:["pdf","word","excel"];
   document.querySelectorAll("#uPerm [data-inf]").forEach(c=>c.checked=inf.includes(c.dataset.inf));
   U_SEL=new Set(u?u.ciudades||[]:[]);uCities();$("uMsg").textContent="";
@@ -586,14 +613,14 @@ async function renderUsers(){
         <div class="uh"><span class="un">${esc(u.usuario)}</span><span class="pill ${u.activo?"on":"off"}">${u.activo?"Activo":"Inactivo"}</span><span class="ur ${u.rol}">${u.rol==="editor"?"Editor":"Cliente"}</span></div>
         <div class="unom">${esc(u.nombre||"(sin nombre)")}</div>
         <div class="uci">${u.ciudades&&u.ciudades.length?u.ciudades.map(id=>`<span class="chip">${esc(nomCiudad(id))}</span>`).join(""):'<span class="chip">Todas las ciudades</span>'}</div>
-        ${u.rol==="cliente"?`<div class="uperm">${[["Mapa",u.mapa!==false],["PDF",(u.informes||[]).includes("pdf")],["Word",(u.informes||[]).includes("word")],["Excel",(u.informes||[]).includes("excel")]].map(([t,ok])=>`<span class="${ok?"si":"no"}">${ok?"✓":"✗"} ${t}</span>`).join("")}</div>`:""}
+        ${u.rol==="cliente"?`<div class="uperm">${[["Mapa",u.mapa!==false],["PDF",(u.informes||[]).includes("pdf")],["Word",(u.informes||[]).includes("word")],["Excel",(u.informes||[]).includes("excel")],["WhatsApp",u.wa!==false]].map(([t,ok])=>`<span class="${ok?"si":"no"}">${ok?"✓":"✗"} ${t}</span>`).join("")}</div>`:""}
         <div class="uult">Último ingreso: ${fch(u.ultimo)}</div>
         <div class="ubtn"><button class="pri" data-ed="${esc(u.usuario)}">Editar</button><button data-tog="${esc(u.usuario)}">${u.activo?"Desactivar":"Activar"}</button><button class="del" data-del="${esc(u.usuario)}">Eliminar</button></div>
       </div>`).join("")+"</div>"
       :"Todavía no hay usuarios. Cree el primero en el formulario.";
     $("uList").querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{uFill(USERS.find(x=>x.usuario===b.dataset.ed));$("uForm").scrollIntoView({behavior:"smooth"})});
     $("uList").querySelectorAll("[data-tog]").forEach(b=>b.onclick=async()=>{const u=USERS.find(x=>x.usuario===b.dataset.tog);
-      try{await api("usuarios",{method:"POST",body:{usuario:u.usuario,nombre:u.nombre,rol:u.rol,ciudades:u.ciudades,mapa:u.mapa,informes:u.informes,activo:!u.activo}});toast(u.activo?"Usuario desactivado":"Usuario activado");renderUsers()}catch(e){toast(e.message)}});
+      try{await api("usuarios",{method:"POST",body:{usuario:u.usuario,nombre:u.nombre,rol:u.rol,ciudades:u.ciudades,mapa:u.mapa,wa:u.wa,informes:u.informes,activo:!u.activo}});toast(u.activo?"Usuario desactivado":"Usuario activado");renderUsers()}catch(e){toast(e.message)}});
     $("uList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>confirmar(`¿Eliminar el usuario ${b.dataset.del}? Perderá el acceso de inmediato.`,async()=>{
       try{await api("usuarios/"+encodeURIComponent(b.dataset.del),{method:"DELETE"});toast("Usuario eliminado");renderUsers()}catch(e){toast(e.message)}}));
     const log=await api("accesos");
@@ -608,7 +635,7 @@ function confirmar(msg,ok){
 }
 async function saveUser(){
   const b={usuario:$("uU").value.trim(),nombre:$("uN").value.trim(),rol:$("uR").value,activo:$("uA").checked,ciudades:[...U_SEL],
-    mapa:$("uMapa").checked,informes:[...document.querySelectorAll("#uPerm [data-inf]:checked")].map(c=>c.dataset.inf)};
+    mapa:$("uMapa").checked,wa:$("uWa").checked,informes:[...document.querySelectorAll("#uPerm [data-inf]:checked")].map(c=>c.dataset.inf)};
   if($("uC").value)b.clave=$("uC").value;
   try{await api("usuarios",{method:"POST",body:b});
     $("uMsg").innerHTML=`<b style="color:#3ccf7f">Usuario ${esc(b.usuario)} guardado.</b>`+(b.clave?` Entréguele su número de usuario y la clave <b>${esc(b.clave)}</b>; esta clave no se vuelve a mostrar.`:"");
@@ -709,6 +736,7 @@ async function init(){
   document.querySelectorAll("[data-pre]").forEach(b=>b.onclick=()=>preset(b.dataset.pre));
   $("fStart").onchange=$("fEnd").onchange=rangeChanged;
   $("btnLoad").onclick=loadAll;$("btnEmit").onclick=revisarYEmitir;
+  $("btnWa").onclick=()=>{EMI={fecha:$("fEmiDate").value,hora:$("fEmiTime").value||"20:00"};compartirWhatsApp({link:PORTAL?location.origin+"/":location.href.replace(/editor\.html.*$/,""),borrador:!EMITIDO})};
   $("btnPdf").onclick=()=>{EMI={fecha:$("fEmiDate").value,hora:$("fEmiTime").value||"20:00"};makePdf().catch(e=>{console.error(e);toast("Error al generar PDF: "+e.message)})};
   $("btnXls").onclick=makeXls;$("btnDocx").onclick=()=>(EMI={fecha:$("fEmiDate").value,hora:$("fEmiTime").value||"20:00"},makeDocx()).catch(e=>{console.error(e);toast("Error al generar Word: "+e.message)});$("fSite").onchange=renderDetail;
   $("selAll").onclick=()=>{S.sites.forEach(s=>S.sel[s.id]=true);save();renderScope();if(DATES_ALL.length)renderAll()};
