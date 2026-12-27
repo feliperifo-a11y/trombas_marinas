@@ -216,7 +216,7 @@ function renderKpis(){
   if(!list.length){al.classList.add("hidden");return}
   al.classList.remove("hidden");
   al.innerHTML="<h3>Celdas sobre umbral (alto primero)</h3><ul>"+list.slice(0,14).map(x=>
-    `<li><b style="color:${x.c.risk===2?'#ff8a7a':'#f2c230'}">${RISK_TXT[x.c.risk]}</b> · ${esc(x.s.nombre)} · ${dayLabel(x.d,true)} — ${esc((x.c.why||[]).join(", "))}</li>`).join("")+
+    `<li><b style="color:${x.c.risk===2?'#b3261e':'#8a6200'}">${RISK_TXT[x.c.risk]}</b> · ${esc(x.s.nombre)} · ${dayLabel(x.d,true)} — ${esc((x.c.why||[]).join(", "))}</li>`).join("")+
     (list.length>14?`<li>… y ${list.length-14} más</li>`:"")+"</ul>";
 }
 function renderPlan(){
@@ -233,7 +233,7 @@ function renderPlan(){
         const c=CELLS[s.id][d];
         if(!c||(c.tmax==null&&!c.edited)){h+=`<td><div class="na">Sin datos</div></td>`;return}
         h+=`<td><div class="cell r${c.risk}${EDITABLE?" ed-ok":""}" data-s="${s.id}" data-d="${d}">
-          <div class="ic">${iconSVG(iconKind(c.code),isWindy(c,s))}</div>
+          <div class="ic">${iconSVG(iconKind(c.code),isWindy(c,s),true)}</div>
           <div class="v"><div class="t">${txtT(c)}</div><div>${txtW(c)}</div><div>${txtP(c)}${c.pprob!=null&&c.phi>=0.1?` · ${c.pprob}%`:""}</div>${txtSU(c)?`<div class="su">${txtSU(c)}</div>`:""}
           ${s.iso&&c.isoLo!=null?`<div class="iso">${txtIso(c)}</div>`:""}
           ${c.why&&c.why.length?`<div class="why">${esc(c.why.join(" · "))}</div>`:""}</div>
@@ -247,51 +247,156 @@ function renderPlan(){
   if(EDITABLE&&onCellClick) host.querySelectorAll(".cell").forEach(el=>el.onclick=()=>onCellClick(el.dataset.s,el.dataset.d));
 }
 
-/* ===================== Mapa (siempre visible, a la izquierda) ===================== */
-let MARKERS={}, lastFit="";
+/* ===================== Panel principal: días, prioridad, ficha y mapa ===================== */
+let MARKERS={}, lastFit="", SEL_DAY=null, SEL_SITE=null, FPAIS=lsGet("riesgo_fpais")||"";
+let REV={}, onReview=null, onVerModelos=null, REV_EMI=null;   // revisión por sede (editor) y revisadas de la emisión (cliente)
 function worstRisk(s){let w=0;DATES.forEach(d=>{const c=CELLS[s.id]&&CELLS[s.id][d];if(c&&c.risk>w)w=c.risk});return w}
+function cellOf(id,d){return CELLS[id]&&CELLS[id][d||SEL_DAY]}
+function dayWorst(d){let w=-1;activeSites().forEach(s=>{const c=cellOf(s.id,d);if(c&&c.risk!=null&&c.risk>w)w=c.risk});return w}
+const SVGI={
+  term:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 17.5v-6"/></svg>',
+  wind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8h10a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 1-2.5 2.5M3 16h8a2 2 0 1 1-2 2"/></svg>',
+  drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11Z"/></svg>',
+  rain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 14h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 14Z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></svg>',
+  storm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 14Z"/><path d="M12.5 14 10 18h3l-1.5 3.5"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+  frio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16.2 9.5"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+};
+/* Variables del semáforo: clave de umbral, campo de la celda, nombre, unidad, comparación e ícono */
+const VARS_SEM=[["gust","whi","La ráfaga","km/h","≥","wind"],["wind","wlo","El viento medio","km/h","≥","wind"],["pp","pmed","La lluvia","mm","≥","rain"],
+  ["tmax","tmax","La temperatura máxima","°C","≥","term"],["tmin","tmin","La temperatura mínima","°C","≤","frio"],["tap","tap","La sensación térmica","°C","≥","term"],["uv","uv","El índice UV","","≥","sun"]];
+/* Qué parámetro activa el nivel de una celda, con el umbral superado */
+function motivos(c,s){
+  const T=Object.assign(clone(THR_DEFAULT),S.thr||{}),out=[];
+  VARS_SEM.forEach(([k,f,nom,u,op,ic])=>{
+    if(!T[k]||!T[k].on||c[f]==null)return;const U=umbral(s,k,T),v=+c[f];
+    const lv=op==="≤"?(v<=U.R?2:v<=U.A?1:0):(v>=U.R?2:v>=U.A?1:0);if(!lv)return;
+    const th=lv===2?U.R:U.A,val=k==="pp"?fmtMM(v):v,ths=k==="pp"?fmtMM(th):th,un=u?" "+u:"";
+    const verbo=v===th?"alcanza":(op==="≤"?"baja del":"supera el");
+    out.push({lv,ic,k,corto:(c.why||[]).find(w=>w)||"",
+      frase:`${nom} ${verbo==="alcanza"?"alcanza el umbral":verbo+" umbral"} ${lv===2?"alto":"moderado"} de ${ths}${un} (pronóstico: ${val}${un}).`});
+  });
+  if(T.storm&&T.storm.on&&c.code>=95)out.push({lv:1,ic:"storm",k:"storm",frase:"Se pronostica tormenta eléctrica (nivel moderado)."});
+  out.sort((a,b)=>b.lv-a.lv);
+  return out;
+}
+function iconoCausa(c){const w=(c.why&&c.why[0])||"";
+  if(!c.risk)return"ok";if(/Ráfaga|Viento/.test(w))return"wind";if(/Lluvia/.test(w))return"rain";if(/Tormenta/.test(w))return"storm";
+  if(/Frío/.test(w))return"frio";if(/UV/.test(w))return"sun";if(/Calor|Sensaci/.test(w))return"term";return"edit"}
+function severidad(c,s){let m=0;motivos(c,s).forEach(x=>{const e=VARS_SEM.find(v=>v[0]===x.k);if(!e)return;const U=umbral(s,x.k),v=+c[e[1]],t=x.lv===2?U.R:U.A;
+  m=Math.max(m,e[4]==="≤"?(t-v+1):(t?v/t:1))});return m}
+function rangoTxt(){if(!DATES.length)return"";const f=(d,y)=>{const x=new Date(d+"T12:00:00Z");return new Intl.DateTimeFormat("es-CL",{day:"numeric",month:"short",year:y?"numeric":undefined,timeZone:"UTC"}).format(x).replace(".","")};
+  const a=DATES[0],b=DATES[DATES.length-1];return a===b?f(a,true):`${f(a,a.slice(0,4)!==b.slice(0,4))} al ${f(b,true)}`}
+function sitiosPrioridad(){
+  const ord={CL:0,CO:1,PE:2},pos=id=>S.sites.findIndex(x=>x.id===id);
+  return activeSites().filter(s=>!FPAIS||s.pais===FPAIS).sort((a,b)=>{const ca=cellOf(a.id)||{},cb=cellOf(b.id)||{};
+    return (cb.risk??-1)-(ca.risk??-1)||severidad(cb,b)-severidad(ca,a)||ord[a.pais]-ord[b.pais]||pos(a.id)-pos(b.id)});
+}
+function selectDay(d){SEL_DAY=d;renderPanel()}
+function selectSite(id,pan){SEL_SITE=id;renderPanel();
+  if(pan&&rmap&&MARKERS[id]){const ll=MARKERS[id].getLatLng();if(!rmap.getBounds().pad(-.1).contains(ll))rmap.panTo(ll)}}
+function renderPanel(){
+  if(!$("pnl"))return;
+  if(!DATES.includes(SEL_DAY))SEL_DAY=DATES[0]||null;
+  if($("rango"))$("rango").textContent=rangoTxt();
+  const dt=$("dTabs");
+  if(dt){dt.innerHTML=DATES.map(d=>{const w=dayWorst(d);return `<button data-d="${d}" class="${d===SEL_DAY?"on":""}" title="Riesgo máximo del día: ${w<0?"sin datos":RISK_TXT[w]}"><i style="background:${w<0?"#b8c2cc":RISK_HEX[w]}"></i>${dayLabel(d,false)}</button>`}).join("");
+    dt.querySelectorAll("button").forEach(b=>b.onclick=()=>selectDay(b.dataset.d))}
+  const L0=sitiosPrioridad();
+  if(!SEL_SITE||!activeSites().some(s=>s.id===SEL_SITE)||(FPAIS&&!L0.some(s=>s.id===SEL_SITE)))SEL_SITE=L0.length?L0[0].id:null;
+  renderPrioridad(L0);renderFicha();renderMap();
+}
+function renderPrioridad(L0){
+  const host=$("prioList");if(!host)return;
+  const fp=$("fPais");
+  if(fp&&!fp.options.length){fp.innerHTML='<option value="">Todos los países</option>'+["CL","CO","PE"].map(c=>`<option value="${c}">${PAIS[c]}</option>`).join("");fp.value=FPAIS;
+    fp.onchange=()=>{FPAIS=fp.value;lsSet("riesgo_fpais",FPAIS);renderPanel()}}
+  if(!SEL_DAY){host.innerHTML='<div class="note" style="padding:10px 0">Sin datos cargados.</div>';return}
+  if(!L0.length){host.innerHTML='<div class="note" style="padding:10px 0">No hay sedes para este filtro.</div>';return}
+  const enRiesgo=activeSites().filter(s=>worstRisk(s)>0),rev=enRiesgo.filter(s=>REV[s.id]).length;
+  if($("prioProg"))$("prioProg").textContent=EDITABLE&&onReview?(enRiesgo.length?`Revisadas ${rev} de ${enRiesgo.length} en riesgo`:"Sin sedes en riesgo"):"";
+  host.innerHTML=L0.map(s=>{const c=cellOf(s.id);if(!c||c.risk==null)return `<div class="prow" data-s="${s.id}"><div class="pn"><span>${esc(s.nombre)}</span></div><div></div><div class="pc"><small>Sin datos</small></div><div></div></div>`;
+    const ic=iconoCausa(c),txt=c.risk?(c.why&&c.why[0])||"":"Sin alerta",ok=REV[s.id]||(REV_EMI&&REV_EMI.includes(s.id));
+    return `<div class="prow${s.id===SEL_SITE?" sel":""}" data-s="${s.id}" role="button" tabindex="0">
+      <div class="pn"><span>${esc(s.nombre)}</span>${ok&&EDITABLE?'<b class="ok" title="Revisada">✓</b>':""}</div>
+      <div class="pi" style="color:${c.risk?"#24384e":"#0b6b63"}">${SVGI[ic]}</div>
+      <div class="pc">${esc(txt)}${FPAIS?"":` <small>· ${PAIS[s.pais]}</small>`}</div>
+      <div><span class="bdg b${c.risk}">${RISK_TXT[c.risk]}</span></div></div>`}).join("");
+  host.querySelectorAll(".prow").forEach(el=>{el.onclick=()=>selectSite(el.dataset.s,true);el.onkeydown=e=>{if(e.key==="Enter")selectSite(el.dataset.s,true)}});
+  const sel=host.querySelector(".prow.sel");if(sel){const t=sel.offsetTop-host.offsetTop;if(t<host.scrollTop||t>host.scrollTop+host.clientHeight-50)host.scrollTop=t-40}
+}
+function renderFicha(){
+  const host=$("ficha");if(!host)return;
+  const s=S.sites.find(x=>x.id===SEL_SITE),c=s&&cellOf(s.id);
+  if(!s||!c){host.innerHTML='<div class="note">Elija una sede en la lista o en el mapa.</div>';return}
+  const d=new Date(SEL_DAY+"T12:00:00Z"),fe=new Intl.DateTimeFormat("es-CL",{weekday:"long",day:"numeric",month:"short",timeZone:"UTC"}).format(d).replace(".","").replace(",","");
+  const M=c.risk==null?[]:motivos(c,s),fijado=c.why&&c.why[0]==="Nivel fijado por el pronosticador";
+  let mot;
+  if(fijado)mot=`<div class="motivo m${c.risk}">${SVGI.edit}<span>Nivel <b>${RISK_TXT[c.risk].toLowerCase()}</b> fijado por el pronosticador.</span></div>`;
+  else if(M.length)mot=M.slice(0,3).map(x=>`<div class="motivo m${x.lv}">${SVGI[x.ic]}<span>${esc(x.frase)}</span></div>`).join("");
+  else mot=`<div class="motivo m0">${SVGI.ok}<span>Ningún parámetro alcanza los umbrales de riesgo.</span></div>`;
+  const lo=c.plo<0.1?"0":fmtMM(c.plo),hi=fmtMM(c.phi),pp=c.phi==null?"–":(c.phi<0.1?"0 mm":(lo===hi?hi:lo+"–"+hi)+" mm");
+  const extra=[];
+  if(c.wlo!=null)extra.push(`Viento medio <b>${c.wlo} km/h</b>`);
+  if(c.pprob!=null&&c.phi>=0.1)extra.push(`Prob. de lluvia <b>${c.pprob}%</b>`);
+  if(c.tap!=null)extra.push(`Sensación térmica <b>${c.tap} °C</b>`);
+  if(c.uv!=null)extra.push(`Índice UV <b>${c.uv}</b>`);
+  if(s.iso&&c.isoLo!=null)extra.push(`Isoterma 0 °C <b>${c.isoLo===c.isoHi?c.isoLo:c.isoLo+"–"+c.isoHi} m</b>`);
+  const rev=!!REV[s.id],revEmi=REV_EMI&&REV_EMI.includes(s.id);
+  host.innerHTML=`<div class="fe">${esc(fe)} / ${PAIS[s.pais]}</div>
+    <div class="ft"><h3>${esc(s.nombre)} <small style="color:var(--muted);font-weight:600">· ${esc(s.ref)}</small></h3><span class="bdg b${c.risk??0}">${c.risk==null?"Sin datos":RISK_TXT[c.risk]}</span></div>
+    <div class="mets">
+      <div class="met">${SVGI.term}<div><div class="ml">Temperatura</div><div class="mv">${c.tmin==null?"–":`${c.tmin} a ${c.tmax} °C`}</div></div></div>
+      <div class="met">${SVGI.wind}<div><div class="ml">Ráfaga máxima</div><div class="mv">${c.whi==null?"–":c.whi+" km/h"}</div></div></div>
+      <div class="met">${SVGI.drop}<div><div class="ml">Precipitación</div><div class="mv">${pp}</div></div></div>
+    </div>
+    ${extra.length?`<div class="mets2">${extra.map(x=>`<span>${x}</span>`).join("")}</div>`:""}
+    ${mot}
+    <div class="semana" style="grid-template-columns:repeat(${DATES.length},minmax(0,1fr))">${DATES.map(x=>{const k=cellOf(s.id,x);if(!k||k.risk==null)return`<div class="sd" data-d="${x}"><div class="l">${dayLabel(x,false)}</div><div class="t">s/d</div></div>`;
+      return `<div class="sd r${k.risk}${x===SEL_DAY?" on":""}" data-d="${x}" title="${esc(RISK_TXT[k.risk]+((k.why&&k.why.length)?" · "+k.why[0]:""))}"><div class="l">${dayLabel(x,false)}</div>${iconSVG(iconKind(k.code),isWindy(k,s),true)}<div class="t"><b>${k.tmax??"–"}°</b> <span>${k.tmin??"–"}°</span></div></div>`}).join("")}</div>
+    <div class="fbtns">
+      ${EDITABLE&&onReview?`<button class="btn rev${rev?" ok":""}" id="fRev">${SVGI.ok}${rev?"Revisada":"Marcar como revisada"}</button><button class="btn lite" id="fEdit">${SVGI.edit}Editar valores</button>`:""}
+      ${!EDITABLE&&revEmi?`<span class="note" style="color:var(--acc);font-weight:700">✓ Revisada por el pronosticador</span>`:""}
+      ${onVerModelos?`<button class="lnk" id="fMod">Ver modelos ${SVGI.arrow}</button>`:""}
+    </div>
+    ${EDITABLE&&rev&&REV[s.id].t?`<div class="fnota">Revisada ${new Date(REV[s.id].t).toLocaleString("es-CL",{timeZone:TZ.CL,dateStyle:"short",timeStyle:"short"})}${REV[s.id].por?" por "+esc(REV[s.id].por):""}${REV[s.id].cambio?" · los valores cambiaron después de la revisión":""}.</div>`:""}`;
+  host.querySelectorAll(".sd[data-d]").forEach(el=>el.onclick=()=>selectDay(el.dataset.d));
+  if($("fRev"))$("fRev").onclick=()=>onReview(s.id);
+  if($("fEdit"))$("fEdit").onclick=()=>onCellClick&&onCellClick(s.id,SEL_DAY);
+  if($("fMod"))$("fMod").onclick=()=>onVerModelos(s.id);
+}
 function renderMap(){
-  if(typeof L==="undefined"||!$("rmap"))return;
+  if(typeof L==="undefined"||!$("rmap")||($("mapa")&&$("mapa").classList.contains("hidden")))return;
   if(!rmap){
     // Solo Sudamérica: teselas recortadas a la región y el mapa no se puede desplazar fuera de ella
     const SUDAM=L.latLngBounds([-57,-93],[14,-33]);
     rmap=L.map("rmap",{zoomControl:false,attributionControl:true,maxBounds:SUDAM.pad(0.05),maxBoundsViscosity:1,minZoom:3,worldCopyJump:false}).fitBounds(SUDAM);
-    L.control.zoom({position:"bottomright"}).addTo(rmap);
-    // Mismas teselas que la página de trombas (Esri), más límites y nombres de lugares
+    L.control.zoom({position:"topright"}).addTo(rmap);
+    // Imagen satelital (Esri) con límites y nombres de lugares
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Imagen © Esri",maxZoom:17,maxNativeZoom:13,noWrap:true,bounds:SUDAM}).addTo(rmap);
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{attribution:"Límites © Esri",maxZoom:17,maxNativeZoom:13,opacity:.9,noWrap:true,bounds:SUDAM}).addTo(rmap);
     rmapLayer=L.layerGroup().addTo(rmap);
     window.addEventListener("resize",()=>rmap.invalidateSize());
   }
   rmapLayer.clearLayers();MARKERS={};
-  const A=activeSites();
-  A.forEach(s=>{
-    const worst=worstRisk(s);
-    const rows=DATES.map(d=>{const c=CELLS[s.id]&&CELLS[s.id][d];if(!c)return"";
-      return `<tr><td>${dayLabel(d,false)}</td><td><i class="dot" style="background:${RISK_HEX[c.risk]}"></i></td><td>${txtT(c)}</td><td>${txtW(c)}</td><td>${txtP(c)}</td></tr>`}).join("");
-    const m=L.circleMarker([s.lat,s.lon],{radius:9,color:"#fff",weight:2,fillColor:RISK_HEX[worst],fillOpacity:.95})
-      .bindPopup(`<b>${esc(s.nombre)}</b><br><small>${esc(s.ref)}</small><table style="font-size:12px;margin-top:4px;border-spacing:6px 2px">${rows}</table>`)
-      .bindTooltip(s.nombre,{direction:"right",offset:[8,0]})
-      .on("click",()=>markCard(s.id,true))
-      .addTo(rmapLayer);
+  const A=activeSites(),porDia=!!(SEL_DAY&&$("pnl"));
+  A.slice().sort((a,b)=>(a.id===SEL_SITE)-(b.id===SEL_SITE)).forEach(s=>{
+    const c=porDia?cellOf(s.id):null,lv=porDia?(c&&c.risk!=null?c.risk:null):worstRisk(s),sel=s.id===SEL_SITE;
+    const m=L.circleMarker([s.lat,s.lon],{radius:sel?11:8,color:"#fff",weight:sel?3:2,fillColor:lv==null?"#8a96a3":RISK_HEX[lv],fillOpacity:.95})
+      .on("click",()=>porDia?selectSite(s.id,false):markCard(s.id,true)).addTo(rmapLayer);
+    const fijo=porDia&&(sel||(lv||0)>0);
+    m.bindTooltip(esc(s.nombre),{direction:"right",offset:[10,0],permanent:fijo,className:"mapLbl"+(sel?" sel":"")});
     MARKERS[s.id]=m;
   });
   const key=A.map(s=>s.id).join(",");
-  if(A.length&&key!==lastFit){rmap.fitBounds(A.map(s=>[s.lat,s.lon]),{padding:[30,30],maxZoom:9});lastFit=key}
+  if(A.length&&key!==lastFit){rmap.fitBounds(A.map(s=>[s.lat,s.lon]),{padding:[40,40],maxZoom:9});lastFit=key}
   setTimeout(()=>rmap.invalidateSize(),60);
 }
-function focusCity(id){
-  const s=S.sites.find(x=>x.id===id),m=MARKERS[id];if(!s||!m||!rmap)return;
-  if(window.innerWidth<1100){const mc=document.querySelector(".mapCard");if(mc)mc.scrollIntoView({behavior:"smooth",block:"start"})}
-  rmap.flyTo([s.lat,s.lon],Math.max(rmap.getZoom(),7),{duration:.6});setTimeout(()=>m.openPopup(),650);
-  markCard(id,false);
-}
-function markCard(id,scroll){
-  document.querySelectorAll(".ccard.sel").forEach(e=>e.classList.remove("sel"));
-  const el=document.querySelector(`.ccard[data-s="${id}"]`);if(!el)return;
-  el.classList.add("sel");
-  if(scroll&&window.innerWidth>=1100){const t=document.querySelector('#tabs [data-t="ciudades"]');if(t&&!t.classList.contains("on"))t.click();el.scrollIntoView({behavior:"smooth",block:"nearest"})}
-}
+function focusCity(id){if($("pnl")){selectSite(id,true);window.scrollTo({top:0,behavior:"smooth"});return}}
+function markCard(id){if($("pnl"))selectSite(id,true)}
 
 /* ===================== Lista de ciudades ordenada ===================== */
 let ORDEN=lsGet("riesgo_orden")||"pais";
@@ -323,7 +428,7 @@ function renderCities(){
       <div class="days" style="grid-template-columns:repeat(${DATES.length},minmax(0,1fr))">`+
       DATES.map(d=>{const c=CELLS[s.id][d];if(!c||c.tmax==null)return`<div class="dc"><div class="dl">${dayLabel(d,false)}</div><div class="na">s/d</div></div>`;
         return `<div class="dc r${c.risk}${EDITABLE?" ed-ok":""}" data-d="${d}" title="${esc(txtT(c)+" · "+txtW(c)+" · "+txtP(c)+(c.why&&c.why.length?" · "+c.why.join(", "):""))}">
-          <div class="dl">${dayLabel(d,false)}</div><div class="di">${iconSVG(iconKind(c.code),isWindy(c,s))}</div>
+          <div class="dl">${dayLabel(d,false)}</div><div class="di">${iconSVG(iconKind(c.code),isWindy(c,s),true)}</div>
           <div class="dt"><b>${c.tmax}°</b> <span>${c.tmin}°</span></div><div class="dw">${c.whi!=null?c.whi:"–"} <small>km/h</small></div><div class="dp">${c.phi!=null&&c.phi>=0.1?fmtMM(c.phi)+" mm":"&nbsp;"}</div>
           ${EDITABLE&&c.edited?'<i class="edm"></i>':""}</div>`}).join("")+
       `</div>${why.length?`<div class="cw">${esc(why.join(" · "))}</div>`:""}</div>`;
