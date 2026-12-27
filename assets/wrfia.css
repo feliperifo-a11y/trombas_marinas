@@ -1,0 +1,80 @@
+/* WRF + IA · pestaña de la página de trombas.
+   Todo va bajo #vistaIA: el sitio ya tiene .card y .nota con otro aspecto, y aquí se
+   quiere el mismo panel de meteoia.cl/wrfia.html sin tocar el resto de la página. */
+#vistaIA{--ia:#b48cff;--of:#5fd08a;--wrf:#7fb8ff;--mut:var(--muted);--line2:#1d3a58}
+.ia-pag{max-width:900px;margin:0 auto;padding:0 22px 26px}
+.ia-aviso{background:#0e2136;border:1px solid var(--line2);border-left:3px solid var(--ia);
+  border-radius:10px;padding:10px 12px;font-size:12.8px;line-height:1.5;margin:0 0 12px}
+.ia-sub{font-size:12px;color:var(--mut);margin:0 0 10px}
+
+#vistaIA .ia-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#vistaIA .ia-tabs button{border:1px solid var(--line2);background:#0b1d31;color:var(--ink);
+  border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13px}
+#vistaIA .ia-tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+
+#vistaIA .card{background:#0b1d31;border:1px solid var(--line2);border-radius:10px;
+  padding:10px 12px;margin-bottom:10px}
+#vistaIA .card h3{margin:0 0 6px;font-size:14px}
+#vistaIA .nota{font-size:12px;color:var(--mut);margin:4px 0}
+#vistaIA .nota.ink{color:var(--ink)}
+
+#vistaIA .ac{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#vistaIA .ac div{border:1px solid var(--line2);border-radius:8px;padding:6px 8px;text-align:center}
+#vistaIA .ac b{display:block;font-size:20px}
+#vistaIA .ac span{font-size:11px;color:var(--mut)}
+#vistaIA .ac .ia{border-color:var(--ia)}
+#vistaIA .ac .ia b{color:var(--ia)}
+#vistaIA .ac .of b{color:var(--of)}
+#vistaIA .ac .wrf b{color:var(--wrf)}
+#vistaIA .comun{margin:0 0 8px;font-size:12.5px;color:#5be3a0;font-weight:600}
+#vistaIA .comun.no{color:var(--mut);font-weight:500}
+#vistaIA .difs{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.45}
+#vistaIA .difs li{margin:3px 0}
+#vistaIA .serie{margin-top:6px;font-size:12px;color:var(--mut)}
+#vistaIA .serie summary{cursor:pointer}
+#vistaIA .serie p{margin:4px 0 0}
+
+#vistaIA .per{border-top:1px solid var(--line2);padding:8px 0}
+#vistaIA .per:first-of-type{border-top:0}
+#vistaIA .per h4{margin:0 0 4px;font-size:12.5px}
+#vistaIA .f{display:grid;grid-template-columns:94px 1fr;gap:6px;margin:4px 0;font-size:12.5px}
+#vistaIA .f p{margin:0}
+#vistaIA .et{font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 6px;align-self:start;text-align:center}
+#vistaIA .et.ia{background:rgba(180,140,255,.18);color:var(--ia)}
+#vistaIA .et.of{background:rgba(95,208,138,.16);color:var(--of)}
+#vistaIA .vac{color:var(--mut);font-style:italic}
+
+#vistaIA .como summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none;
+  display:flex;justify-content:space-between;align-items:center}
+#vistaIA .como summary::-webkit-details-marker{display:none}
+#vistaIA .como summary::after{content:'Ver ▾';font-size:12px;color:#7fb8ff;font-weight:600}
+#vistaIA .como[open] summary::after{content:'Ocultar ▴'}
+#vistaIA .como ol{margin:8px 0 0;padding-left:20px;font-size:12.8px}
+#vistaIA .como li{margin:0 0 8px}
+#vistaIA .como li b{color:#fff}
+#vistaIA .pie{font-size:11.5px;color:var(--mut);margin-top:8px}
+
+/* Meteograma: el dibujo viene de meteoia.cl y trae estas clases. El lienzo mide 360
+   unidades, así que se limita para que la letra no crezca en pantallas anchas. */
+#vistaIA .mg{display:block;width:100%;max-width:560px;margin:0 auto;height:auto;
+  border-radius:8px;background:#081626;border:1px solid var(--line2)}
+#vistaIA .mg-dia{fill:#cfe0f0;font:600 9px "Inter",system-ui,-apple-system,Arial,sans-serif}
+#vistaIA .mg-dia.fin{fill:#ffc48a}
+#vistaIA .mg-ejeY{fill:#7f97ae;font:7.5px "Inter",system-ui,-apple-system,Arial,sans-serif}
+#vistaIA .mg-ejeX,#vistaIA .mg-rot{fill:#7f97ae;font:7px "Inter",system-ui,-apple-system,Arial,sans-serif}
+#vistaIA .mg-rej{stroke:#1e3a58;stroke-width:.5}
+#vistaIA .mg-mx{fill:#ffb0a0;font:700 8px "Inter",system-ui,-apple-system,Arial,sans-serif}
+#vistaIA .mg-mn{fill:#9fd0ff;font:700 8px "Inter",system-ui,-apple-system,Arial,sans-serif}
+#vistaIA .mg-ley{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;font-size:10.5px;color:var(--mut)}
+#vistaIA .mg-ley b{display:inline-flex;align-items:center;gap:5px;font-weight:500}
+#vistaIA .mg-ley i{width:13px;height:3px;border-radius:2px;display:inline-block;flex:none}
+#vistaIA .mg-pie{font-size:10px;color:var(--mut);line-height:1.5;margin-top:6px}
+#vistaIA .mg-vacio,#vistaIA .mg-carga{font-size:12.5px;color:var(--mut);margin:0;
+  padding:14px 0;text-align:center}
+
+@media (max-width:620px){
+  .ia-pag{padding:0 12px 20px}
+  #vistaIA .f{grid-template-columns:1fr;gap:3px}
+  #vistaIA .et{justify-self:start}
+  #vistaIA .ac b{font-size:18px}
+}
