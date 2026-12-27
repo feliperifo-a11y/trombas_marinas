@@ -46,7 +46,7 @@ function crearCapaWRF(L, map, escapar, contenedor, opc) {
     '<label class="ww3-op"><input type="checkbox" class="wrf-chk-b" checked> Bahías con su viento y pronóstico</label>' +
     '<p class="uv-ayuda">Viento medio a 10 m del modelo propio, solo en las zonas III a VI. Pulsa el mapa para ver rapidez, dirección y su evolución.</p>' +
     '<details><summary>Actualización y alcance</summary><p class="uv-info"></p><p>Modelo regional WRF 4.8.1 (ARW) corrido en un equipo propio, con condiciones iniciales y de borde del GFS 0,25° de NOAA. ' +
-    'Dos dominios anidados: 3 km en la zona central (29,6° a 36,3° S) y 12 km en el resto; en cada punto se muestra el más fino disponible. ' +
+    'Dos dominios anidados: 3 km entre 29,5° y 46° S y 12 km en el resto; en cada punto se muestra el más fino disponible. ' +
     'Una corrida al día, cada 6 horas hasta +48 h. Es un modelo experimental en evaluación: no constituye aviso.</p></details></div>';
   contenedor.appendChild(panel);
   L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
