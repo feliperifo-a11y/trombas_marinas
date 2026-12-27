@@ -20,8 +20,8 @@ Métodos
   Visibilidad: extinción de Stoelinga y Warner (1999), J. Appl. Meteor., 38, 385-403. Solo agua y hielo del modelo:
     no ve bruma ni humo. Se informa 10 km como máximo, como en los pronósticos oficiales.
   Mar en área oceánica: el WRF no calcula olas. Se usa GFS-Wave (WAVEWATCH III, NOAA) que publica MeteoIA.
-  Mar en bahía: solo Lirquén, Talcahuano y San Vicente, del SWAN de MeteoIA (piloto en validación). Como el SWAN corre
-    después del WRF, normalmente es el del ciclo anterior. En las demás bahías no hay dato y se omite.
+  Mar en bahía: SWAN de MeteoIA (piloto en validación), todas menos Corral. Como el SWAN corre
+    después del WRF, normalmente es el del ciclo anterior. Donde no hay dato se omite.
 Requiere numpy y netCDF4.
 """
 import argparse
@@ -183,14 +183,24 @@ class Oleaje:
         return self.puntos(m)
 
 
-def leer_swan(ruta):
-    """{bahía: [(hora, altura m)]} de puntos_talcahuano.json, y la corrida."""
+def leer_swan(rutas):
+    """{bahía: [(hora, altura m)]} de los puntos*.json (rutas separadas por coma), y sus corridas."""
+    S, C = {}, set()
+    for r in rutas.split(","):
+        s, c = leer_swan_uno(r)
+        S.update(s)
+        if c:
+            C.add(c)
+    return S, " y ".join(sorted(C)) or None
+
+
+def leer_swan_uno(ruta):
     try:
         d = json.loads(bajar(ruta))
         f = lambda x: datetime.strptime(x, "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)  # noqa: E731
         return {p["nombre"]: [(f(s["valido"]), s["hs"]) for s in p["serie"] if s.get("hs") is not None] for p in d["puntos"]}, d["corrida"]
     except Exception as e:
-        print(f"  aviso: sin SWAN ({type(e).__name__}: {e})")
+        print(f"  aviso: sin SWAN de {os.path.basename(ruta)} ({type(e).__name__}: {e})")
         return {}, None
 
 
@@ -537,7 +547,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("corrida"); ap.add_argument("salida")
     ap.add_argument("--ww3", default="https://meteoia.cl/data/ww3")
-    ap.add_argument("--swan", default="https://meteoia.cl/data/nubes_mia/swan/puntos_talcahuano.json")
+    ap.add_argument("--swan", default=",".join(
+        f"https://meteoia.cl/data/nubes_mia/swan/{x}.json" for x in ("puntos_talcahuano", "puntos_sur")))
     a = ap.parse_args()
     corrida = Path(a.corrida)
     por = {}

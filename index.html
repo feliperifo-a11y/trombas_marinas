@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="assets/trombas.css?v=20261226b">
 <link rel="stylesheet" href="assets/fuego.css?v=20261216a">
 <link rel="stylesheet" href="assets/pronosticos.css?v=20261227a">
+<link rel="stylesheet" href="assets/swan.css?v=20261227a">
 </head>
 <body>
 <div class="top">
@@ -35,6 +36,7 @@
   <button type="button" role="tab" id="tabRA" aria-controls="vistaRA" aria-selected="false" tabindex="-1">Ríos atmosféricos</button>
   <button type="button" role="tab" id="tabFH" aria-controls="vistaFH" aria-selected="false" tabindex="-1">Fuego y humo</button>
   <button type="button" role="tab" id="tabWM" aria-controls="vistaWM" aria-selected="false" tabindex="-1">WRF MIA</button>
+  <button type="button" role="tab" id="tabSW" aria-controls="vistaSW" aria-selected="false" tabindex="-1">SWAN</button>
   <button type="button" role="tab" id="tabSP" aria-controls="vistaSP" aria-selected="false" tabindex="-1">Comparar modelos</button>
   <button type="button" role="tab" id="tabAR" aria-controls="vistaAR" aria-selected="false" tabindex="-1">Artículos</button>
 </div>
@@ -106,7 +108,7 @@
       <li><b>Visibilidad:</b> se calcula con el agua y el hielo de nube y de lluvia del primer nivel del modelo (Stoelinga y Warner, 1999). No considera bruma ni humo. Máximo informado: 10 km.</li>
       <li><b>Situación sinóptica:</b> reglas sobre la presión, el viento, la lluvia y la temperatura a 850 hPa en el mar a menos de 90 km. Puede diferir del análisis de un meteorólogo.</li>
       <li><b>Mar en área oceánica:</b> el WRF no calcula olas. Es GFS-Wave (WAVEWATCH III, NOAA), entre 40 y 130 km mar afuera.</li>
-      <li><b>Mar en bahía:</b> solo en Lirquén, Talcahuano y San Vicente, con el modelo SWAN de MeteoIA, piloto en validación. En las demás bahías no hay dato y no se informa.</li>
+      <li><b>Mar en bahía:</b> modelo SWAN de MeteoIA, piloto sin validar en estas bahías; se ve en la pestaña SWAN. Normalmente es la corrida del día anterior, porque el SWAN corre después del WRF. En Corral no hay dato y no se informa.</li>
     </ul>
   </details>
 </div>
@@ -132,6 +134,34 @@
         <li><b>Bahías:</b> viento del momento, rachas estimadas donde hay calibración y el pronóstico escrito por día.</li>
       </ul>
       <p class="ra-pie">Las rachas se estiman con lo aprendido del boletín profesional de bahías (MeteoIA): el WRF no entrega racha directa. Toca el mapa o una bahía para ver la ficha con la evolución de 48 horas.</p>
+    </section>
+  </div>
+</div>
+</div>
+<div id="vistaSW" role="tabpanel" aria-labelledby="tabSW" hidden>
+<div class="wrap">
+  <section class="mapCard" id="mapaSW">
+    <div id="mapSW" class="mapaRA" role="application" aria-label="Mapa del oleaje del modelo SWAN propio"></div>
+    <div class="ctrls">
+      <button type="button" id="btnInicioSW" title="Ver todas las zonas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      <button type="button" id="btnFullSW" title="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </section>
+  <div class="col">
+    <section class="card"><h2>Oleaje por bahía</h2>
+      <div id="swanLista"><p class="ra-intro">Cargando…</p></div>
+      <p class="ra-pie">Toca una bahía para verla en el mapa. Cambia con la fecha elegida en el mapa.</p>
+    </section>
+    <section class="card"><h2>SWAN</h2>
+      <p class="ra-intro">Modelo de oleaje costero SWAN 41.51 (TU Delft), corrido en el mismo equipo que el WRF, una vez al día después de esa corrida. <span id="swanCorrida"></span></p>
+      <p class="ra-nota">Piloto en validación: en la costa y dentro de las bahías aún no hay mediciones para verificarlo. <b>No constituye aviso.</b></p>
+      <h3 class="ra-h">Zonas y resolución</h3>
+      <ul class="wm-lista">
+        <li><b>Costa central:</b> 3 km, a 10 días. Bahía de Valparaíso: 300 m.</li>
+        <li><b>Talcahuano y San Vicente:</b> 500 m, a 10 días. Bahía de Concepción: 150 m.</li>
+        <li><b>Constitución, golfo de Arauco y Lebu, Puerto Saavedra y Mehuín:</b> 500 m, a 3 días.</li>
+      </ul>
+      <p class="ra-pie">Oleaje de borde: GFS-Wave (WAVEWATCH III, NOAA). Viento: WRF propio las primeras 48 horas y GFS (NOAA) después; los días 6 a 10 son solo una tendencia. Profundidad: GEBCO 2026, con un detalle de unos 400 m, no apta para navegación. Sin marea ni corrientes. Corral no se incluye porque GEBCO casi no representa el interior de esa bahía. Estado del mar según la escala de la Armada.</p>
     </section>
   </div>
 </div>
@@ -257,6 +287,7 @@
 <script src="assets/pronosticos.js?v=20261227a"></script>
 <script src="assets/ecmwf_viento.js?v=20261123g"></script>
 <script src="assets/wrf_viento.js?v=20261227a"></script>
+<script src="assets/swan.js?v=20261227a"></script>
 <script src="assets/ivt.js?v=20261212b"></script>
 <script src="assets/fuego.js?v=20261216a"></script>
 <script>
@@ -535,12 +566,29 @@
     document.getElementById('btnFullWM').onclick = () => { document.getElementById('mapaWM').classList.toggle('full'); document.getElementById('btnFullWM').classList.toggle('on'); setTimeout(() => mapWM.invalidateSize(), 60); };
     try { new ResizeObserver(() => mapWM.invalidateSize()).observe(document.getElementById('mapaWM')); } catch (e) {}
   }
-  const tabs = { tr: [document.getElementById('tabTr'), document.getElementById('vistaTr')], pr: [document.getElementById('tabPR'), document.getElementById('vistaPR')], ra: [document.getElementById('tabRA'), document.getElementById('vistaRA')], fh: [document.getElementById('tabFH'), document.getElementById('vistaFH')], wm: [document.getElementById('tabWM'), document.getElementById('vistaWM')], sp: [document.getElementById('tabSP'), document.getElementById('vistaSP')], ar: [document.getElementById('tabAR'), document.getElementById('vistaAR')] };
+  // Pestaña "SWAN": oleaje del SWAN propio (datos de MeteoIA), costa central y bahías hasta Mehuín
+  let mapSW = null;
+  const VISTA_SW = [[-39.75, -75], [-31, -71.2]];
+  function iniciarSW() {
+    mapSW = L.map('mapSW', { minZoom: 4, maxZoom: 13, zoomSnap: 0.25, zoomControl: false, preferCanvas: true });
+    L.control.zoom({ position: 'bottomright' }).addTo(mapSW);
+    L.control.scale({ imperial: false, position: 'bottomright' }).addTo(mapSW);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Imagen © Esri', maxZoom: 17, maxNativeZoom: 13 }).addTo(mapSW);
+    const enc = innerWidth <= 760 ? { paddingTopLeft: [8, 8], paddingBottomRight: [60, 340] } : { paddingTopLeft: [330, 16], paddingBottomRight: [64, 16] };
+    mapSW.fitBounds(VISTA_SW, { ...enc, animate: false });
+    const capa = crearCapaSWAN(L, mapSW, escH, document.getElementById('mapaSW'), document.getElementById('swanLista')).addTo(mapSW);
+    capa.irA = b => mapSW.flyToBounds(b || VISTA_SW, { ...enc, duration: 0.8 });
+    document.getElementById('btnInicioSW').onclick = () => capa.irA(null);
+    document.getElementById('btnFullSW').onclick = () => { document.getElementById('mapaSW').classList.toggle('full'); document.getElementById('btnFullSW').classList.toggle('on'); setTimeout(() => mapSW.invalidateSize(), 60); };
+    try { new ResizeObserver(() => mapSW.invalidateSize()).observe(document.getElementById('mapaSW')); } catch (e) {}
+  }
+  const tabs = { tr: [document.getElementById('tabTr'), document.getElementById('vistaTr')], pr: [document.getElementById('tabPR'), document.getElementById('vistaPR')], ra: [document.getElementById('tabRA'), document.getElementById('vistaRA')], fh: [document.getElementById('tabFH'), document.getElementById('vistaFH')], wm: [document.getElementById('tabWM'), document.getElementById('vistaWM')], sw: [document.getElementById('tabSW'), document.getElementById('vistaSW')], sp: [document.getElementById('tabSP'), document.getElementById('vistaSP')], ar: [document.getElementById('tabAR'), document.getElementById('vistaAR')] };
   const TIT = { tr: ['Trombas marinas', '¿Condiciones para trombas en los próximos días? · Valparaíso a San Pedro'],
     pr: ['Pronósticos', 'Diez bahías de Constitución a Corral, redactadas desde el WRF a 48 h · no oficial'],
     ra: ['Ríos atmosféricos', 'Transporte de vapor hacia Chile en los próximos 6 días · escala de Ralph en la costa'],
     fh: ['Fuego y humo', 'Focos de calor, 30-30-30 y humo en tierra · Valparaíso a San Pedro'],
     wm: ['WRF MIA', 'Modelo regional propio: viento, nubosidad y bahías a 48 h · zonas III a VI'],
+    sw: ['SWAN', 'Oleaje costero propio, desde Los Vilos a Mehuín · piloto en validación'],
     sp: ['Comparar modelos', 'GFS, IFS, MONAN y WRF en los sitios con trombas registradas · zonas III a VI'],
     ar: ['Artículos', 'Informes técnicos y análisis de casos de trombas y tornados'] };
   function abrirPestana(k, foco) {
@@ -549,13 +597,14 @@
     if (k === 'ra') { if (!mapRA) iniciarRA(); else mapRA.invalidateSize(); }
     else if (k === 'fh') { if (!mapFH) iniciarFH(); else mapFH.invalidateSize(); }
     else if (k === 'wm') { if (!mapWM) iniciarWM(); else mapWM.invalidateSize(); }
+    else if (k === 'sw') { if (!mapSW) iniciarSW(); else mapSW.invalidateSize(); }
     else if (k === 'pr') { if (window.iniciarPronosticos) window.iniciarPronosticos(); }
     else if (k === 'sp') { if (window.iniciarSeries) window.iniciarSeries(); }
     else if (k !== 'ar') map.invalidateSize();
     document.title = TIT[k][0] + ' · MeteoIA';
     document.querySelector('.logo b').textContent = TIT[k][0];
     document.querySelector('.logo .tx').textContent = TIT[k][1];
-    history.replaceState(null, '', k === 'pr' ? '#pronosticos' : k === 'ra' ? '#rios' : k === 'fh' ? '#fuego' : k === 'wm' ? '#wrf' : k === 'sp' ? '#comparar' : k === 'ar' ? '#articulos' : location.pathname + location.search);
+    history.replaceState(null, '', k === 'pr' ? '#pronosticos' : k === 'ra' ? '#rios' : k === 'fh' ? '#fuego' : k === 'wm' ? '#wrf' : k === 'sw' ? '#swan' : k === 'sp' ? '#comparar' : k === 'ar' ? '#articulos' : location.pathname + location.search);
     if (foco) tabs[k][0].focus();
   }
   const ORDEN = Object.keys(tabs);
@@ -569,6 +618,7 @@
   else if (location.hash === '#rios') abrirPestana('ra');
   else if (location.hash === '#fuego') abrirPestana('fh');
   else if (location.hash === '#wrf') abrirPestana('wm');
+  else if (location.hash === '#swan') abrirPestana('sw');
   else if (location.hash === '#articulos') abrirPestana('ar');
   else if (location.hash === '#comparar') abrirPestana('sp');
 })();

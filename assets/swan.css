@@ -1,0 +1,10 @@
+/* Pestaña SWAN */
+.swan-escala{background:linear-gradient(90deg,#1b2a8f 0%,#1f5fd1 6.25%,#1e9be0 12.5%,#22c3c3 18.75%,#3ccf72 25%,#9be04a 31.25%,#e8e43a 37.5%,#f6a623 50%,#ee5a24 62.5%,#d0202f 75%,#a3157a 87.5%,#6a1b9a 100%)}
+.swan-etq{padding:2px 8px;font-size:11px;font-weight:700;color:#1b1a12;background:var(--am);border-radius:10px}
+.swan-tabla{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.swan-tabla th,.swan-tabla td{padding:5px 6px 5px 0;text-align:left;border-bottom:1px solid var(--line)}
+.swan-tabla th{color:var(--muted);font-weight:600;font-size:12px}
+.swan-tabla button{padding:6px 0;font:600 13px system-ui,sans-serif;text-align:left;color:var(--acc2);background:none;border:0;cursor:pointer}
+.swan-tabla button:hover{text-decoration:underline}.swan-tabla button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.swan-cuando{margin:0 0 8px;font-size:13px}.swan-viejo{color:var(--am)}
+@media (max-width:760px){#mapaSW{height:86vh;min-height:620px}.mapCard .swan-panel{bottom:48px;max-height:42%}.swan-tabla th,.swan-tabla td{padding-right:4px}}
