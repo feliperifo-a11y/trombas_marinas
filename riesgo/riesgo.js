@@ -295,6 +295,31 @@ function sitiosPrioridad(){
   return activeSites().filter(s=>!FPAIS||s.pais===FPAIS).sort((a,b)=>{const ca=cellOf(a.id)||{},cb=cellOf(b.id)||{};
     return (cb.risk??-1)-(ca.risk??-1)||severidad(cb,b)-severidad(ca,a)||ord[a.pais]-ord[b.pais]||pos(a.id)-pos(b.id)});
 }
+/* ===== Horario del evento (calculado en el editor con las series horarias y guardado en la emisión) ===== */
+const EV_NOM={gust:"Ráfaga",wind:"Viento medio",pp:"Lluvia",tmax:"Calor",tmin:"Helada",tap:"Sensación térmica",storm:"Tormenta (lluvia asociada)"};
+const hh=h=>h==null?"–":(h>=24?"24:00":String(h).padStart(2,"0")+":00");
+function evRango(ev){return ev?`${hh(ev.ini)} a ${hh(ev.fin)}`:""}
+function evCorto(ev){return ev?`${String(ev.ini).padStart(2,"0")}–${String(Math.min(ev.fin,24)).padStart(2,"0")} h`:""}
+function evValor(ev){if(!ev||ev.vmax==null)return"";return ev.k==="pp"||ev.k==="storm"?`${fmtMM(ev.vmax)} mm/h`:`${ev.vmax}${ev.u?" "+ev.u:""}`}
+function evVisible(c){return !!(c&&c.ev&&c.risk>0&&!(c.why&&c.why[0]==="Nivel fijado por el pronosticador"))}
+function evGrafico(ev){
+  if(!ev||!Array.isArray(ev.serie)||!ev.serie.length)return"";
+  const v=ev.serie.map(x=>x==null?0:+x),n=v.length,inv=ev.k==="tmin",lluvia=ev.k==="pp"||ev.k==="storm",W=336,H=56,bw=W/n;
+  const u=ev.umb==null?0:+ev.umb,lo=inv?Math.min(...v,u)-2:0,hi=inv?Math.max(...v,u)+2:Math.max(...v,u,lluvia?1:0)*1.1||1;
+  const y=x=>H-Math.max(0,Math.min(1,(x-lo)/(hi-lo)))*H;
+  const bars=v.map((x,i)=>{const on=lluvia?x>=0.5:inv?x<=u:x>=u,top=y(x);
+    return `<rect x="${(i*bw+1).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${Math.max(1,H-top).toFixed(1)}" rx="1.5" fill="${on?(ev.lv===2?"#d33a2c":"#e8a400"):"#c5d2df"}"><title>${hh(i)} · ${lluvia?fmtMM(x)+" mm":x+(ev.u?" "+ev.u:"")}</title></rect>`}).join("");
+  const linea=lluvia?"":`<line x1="0" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}" stroke="#10243a" stroke-dasharray="3 3" stroke-width="1"/>`;
+  const ticks=[0,6,12,18,24].map(h=>`<text x="${Math.min(W-1,Math.max(1,h*bw)).toFixed(1)}" y="${H+12}" font-size="9" fill="#5d6e80" text-anchor="${h===0?"start":h===24?"end":"middle"}">${String(h).padStart(2,"0")}h</text>`).join("");
+  return `<svg class="evg" viewBox="0 0 ${W} ${H+14}" preserveAspectRatio="none" role="img" aria-label="Evolución horaria">${bars}${linea}${ticks}</svg>`;
+}
+function evBloque(c){
+  if(!evVisible(c))return"";const ev=c.ev;
+  return `<div class="evh"><div class="evt"><b>Horario del evento</b> · ${esc(EV_NOM[ev.k]||"")}</div>
+    <div class="evr"><div><span>Inicio</span><b>${hh(ev.ini)}</b></div><div><span>Máximo</span><b>${hh(ev.max)}</b><small>${esc(evValor(ev))}</small></div><div><span>Término</span><b>${hh(ev.fin)}</b></div>${ev.ntot?`<div><span>Modelos</span><b>${ev.nmod} de ${ev.ntot}</b><small>alcanzan el umbral</small></div>`:""}</div>
+    ${evGrafico(ev)}
+    <div class="evn">Hora local de la sede. ${ev.aprox?"Los modelos no coinciden en la hora: la ventana se estimó alrededor del máximo de la mediana.":ev.k==="pp"||ev.k==="storm"?"Horas con lluvia de 0,5 mm/h o más (mediana de los modelos).":"Horas en que la mediana de los modelos alcanza el umbral moderado (línea punteada)."}</div></div>`;
+}
 function selectDay(d){SEL_DAY=d;renderPanel()}
 function selectSite(id,pan){SEL_SITE=id;renderPanel();
   if(pan&&rmap&&MARKERS[id]){const ll=MARKERS[id].getLatLng();if(!rmap.getBounds().pad(-.1).contains(ll))rmap.panTo(ll)}}
@@ -319,7 +344,7 @@ function renderPrioridad(L0){
   const enRiesgo=activeSites().filter(s=>worstRisk(s)>0),rev=enRiesgo.filter(s=>REV[s.id]).length;
   if($("prioProg"))$("prioProg").textContent=EDITABLE&&onReview?(enRiesgo.length?`Revisadas ${rev} de ${enRiesgo.length} en riesgo`:"Sin sedes en riesgo"):"";
   host.innerHTML=L0.map(s=>{const c=cellOf(s.id);if(!c||c.risk==null)return `<div class="prow" data-s="${s.id}"><div class="pn"><span>${esc(s.nombre)}</span></div><div></div><div class="pc"><small>Sin datos</small></div><div></div></div>`;
-    const ic=iconoCausa(c),txt=c.risk?(c.why&&c.why[0])||"":"Sin alerta",ok=REV[s.id]||(REV_EMI&&REV_EMI.includes(s.id));
+    const ic=iconoCausa(c),txt=c.risk?((c.why&&c.why[0])||"")+(evVisible(c)?" · "+evCorto(c.ev):""):"Sin alerta",ok=REV[s.id]||(REV_EMI&&REV_EMI.includes(s.id));
     return `<div class="prow${s.id===SEL_SITE?" sel":""}" data-s="${s.id}" role="button" tabindex="0">
       <div class="pn"><span>${esc(s.nombre)}</span>${ok&&EDITABLE?'<b class="ok" title="Revisada">✓</b>':""}</div>
       <div class="pi" style="color:${c.risk?"#24384e":"#0b6b63"}">${SVGI[ic]}</div>
@@ -355,6 +380,7 @@ function renderFicha(){
     </div>
     ${extra.length?`<div class="mets2">${extra.map(x=>`<span>${x}</span>`).join("")}</div>`:""}
     ${mot}
+    ${evBloque(c)}
     <div class="semana" style="grid-template-columns:repeat(${DATES.length},minmax(0,1fr))">${DATES.map(x=>{const k=cellOf(s.id,x);if(!k||k.risk==null)return`<div class="sd" data-d="${x}"><div class="l">${dayLabel(x,false)}</div><div class="t">s/d</div></div>`;
       return `<div class="sd r${k.risk}${x===SEL_DAY?" on":""}" data-d="${x}" title="${esc(RISK_TXT[k.risk]+((k.why&&k.why.length)?" · "+k.why[0]:""))}"><div class="l">${dayLabel(x,false)}</div>${iconSVG(iconKind(k.code),isWindy(k,s),true)}<div class="t"><b>${k.tmax??"–"}°</b> <span>${k.tmin??"–"}°</span></div></div>`}).join("")}</div>
     <div class="fbtns">
@@ -472,7 +498,7 @@ async function svgToPng(svg,px){
     c.getContext("2d").drawImage(img,0,0,px,px);res(c.toDataURL("image/png"))};img.onerror=()=>res(null);
     img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
 }
-async function makePdf(){
+async function makePdf(opts){
   if(!DATES.length){toast("No hay pronóstico cargado");return}
   if(!activeSites().length){toast("No hay ciudades seleccionadas");return}
   if(!window.jspdf){toast("No se cargó la librería PDF (revise la conexión)");return}
@@ -545,10 +571,21 @@ async function makePdf(){
         ty+=8.5;put(txtP(c),7.2,false,[25,25,25]);
         if(c.tap!=null||c.uv!=null){ty+=8.5;put(txtSU(c),6.6,false,[70,70,70])}
         if(s.iso&&c.isoLo!=null){ty+=8.5;put(w<110?txtIso(c).replace("ISO 0°: ","0°C: "):txtIso(c),6.6,false,[70,70,70])}
-        if(c.risk>0&&c.why&&c.why.length){ty+=8.5;put(c.why[0],6.2,false,c.risk===2?[150,30,0]:[120,85,0])}
+        if(c.risk>0&&c.why&&c.why.length){ty+=8.5;put(c.why[0]+(evVisible(c)?" · "+evCorto(c.ev):""),6.2,false,c.risk===2?[150,30,0]:[120,85,0])}
       },
       didDrawPage:()=>{header(first);first=false;footer()}
     });
+    y=doc.lastAutoTable.finalY+14;
+  }
+  const evs=filasEventos();
+  if(evs.length){
+    if(y>H-120){doc.addPage();header(false);footer();y=48}
+    doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(...navy);doc.text("Horario de los eventos (hora local de cada sede)",M,y);
+    doc.autoTable({startY:y+5,margin:{left:M,right:M,top:44,bottom:28},theme:"grid",
+      head:[["Mall Plaza","Día","Nivel","Parámetro","Inicio","Máximo","Término","Modelos"]],body:evs.map(r=>[r.sede,r.dia,r.nivel,r.par,r.ini,r.max,r.fin,r.mod]),
+      styles:{fontSize:7.5,cellPadding:2.5,lineColor:[200,208,218],lineWidth:.5},headStyles:{fillColor:head,textColor:255,fontStyle:"bold"},
+      didParseCell:d=>{if(d.section==="body"&&d.column.index===2){const lv=evs[d.row.index].lv;d.cell.styles.fillColor=RISK_RGB[lv].map(v=>Math.round(v+(255-v)*.8));d.cell.styles.fontStyle="bold"}},
+      didDrawPage:()=>{header(false);footer()}});
     y=doc.lastAutoTable.finalY+14;
   }
   if(y>H-90){doc.addPage();header(false);footer();y=48}
@@ -556,8 +593,61 @@ async function makePdf(){
   doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(50);
   doc.text(doc.splitTextToSize(critText(),W-2*M),M,y+11);
   doc.putTotalPages("{total}");
+  if(opts&&opts.blob)return doc.output("blob");
   doc.save(fileBase()+".pdf");
   toast("PDF generado");
+}
+
+/* Filas de la tabla de horarios para los informes */
+function filasEventos(){
+  const out=[];
+  groups().forEach(g=>g.sites.forEach(s=>DATES.forEach(d=>{const c=CELLS[s.id]&&CELLS[s.id][d];if(!evVisible(c))return;const ev=c.ev;
+    out.push({lv:c.risk,sede:s.nombre,dia:dayLabel(d,true),nivel:RISK_TXT[c.risk],par:(c.why&&c.why[0])||EV_NOM[ev.k]||"",ini:hh(ev.ini),max:hh(ev.max)+(evValor(ev)?" ("+evValor(ev)+")":""),fin:hh(ev.fin),mod:ev.ntot?`${ev.nmod}/${ev.ntot}`:"–"})})));
+  return out;
+}
+
+/* ===================== Compartir por WhatsApp ===================== */
+function fechaCorta(d){return new Intl.DateTimeFormat("es-CL",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(d+"T12:00:00Z")).replace(/\./g,"").replace(",","")}
+function listaDias(ds){const t=ds.map(d=>dayLabel(d,false).toLowerCase());return t.length<=1?t.join(""):t.slice(0,-1).join(", ")+" y "+t[t.length-1]}
+function textoWhatsApp(link,borrador){
+  const A=activeSites(),L=[[],[],[]];
+  A.forEach(s=>{const w=worstRisk(s);if(w<=0){L[0].push(s);return}
+    const ds=DATES.filter(d=>(CELLS[s.id][d]||{}).risk===w);
+    const top=ds.map(d=>({d,c:CELLS[s.id][d]})).sort((a,b)=>severidad(b.c,s)-severidad(a.c,s))[0];
+    let t=`• *${s.nombre}* – ${listaDias(ds)}: ${(top.c.why&&top.c.why[0]||"").toLowerCase()}`;
+    if(evVisible(top.c))t+=`, de ${evRango(top.c.ev)}${ds.length>1?` (${dayLabel(top.d,false).toLowerCase()})`:""}`;
+    L[w].push({t,sev:severidad(top.c,s)});
+  });
+  [1,2].forEach(k=>L[k].sort((a,b)=>b.sev-a.sev));
+  const fe=EMI&&EMI.fecha?`${fechaCorta(EMI.fecha)}, ${EMI.hora} Hrs (Chile)`:"";
+  let m=`*${S.pdf.title||PDF_TITLE_DEF}*\n`;
+  if(borrador)m+=`_Borrador sin emitir_\n`;
+  m+=`Emisión: ${fe}\nPeríodo: ${rangoTxt()}\n`;
+  if(L[2].length)m+=`\n🔴 *Riesgo alto*\n${L[2].map(x=>x.t).join("\n")}\n`;
+  if(L[1].length)m+=`\n🟡 *Riesgo moderado*\n${L[1].map(x=>x.t).join("\n")}\n`;
+  m+=L[1].length||L[2].length?`\n🟢 ${L[0].length===A.length?"Todas las sedes":L[0].length+" sede"+(L[0].length===1?"":"s")} con riesgo bajo${L[0].length&&L[0].length<=4?": "+L[0].map(s=>s.nombre).join(", "):""}.\n`:`\n🟢 Todas las sedes con riesgo bajo en el período.\n`;
+  if(link)m+=`\nDetalle: ${link}\n`;
+  m+=`\nElaborado por ${autorTxt()}`;
+  return m;
+}
+function compartirWhatsApp(opt){
+  opt=opt||{};
+  if(!DATES.length){toast("No hay pronóstico cargado");return}
+  const host=$("modalHost");if(!host)return;
+  const txt=textoWhatsApp(opt.link,opt.borrador);
+  const puedeArchivo=opt.pdf!==false&&!!(navigator.canShare&&navigator.share&&(()=>{try{return navigator.canShare({files:[new File([""],"a.pdf",{type:"application/pdf"})]})}catch(e){return false}})());
+  host.innerHTML=`<div class="mbg" id="wbg"><div class="modal"><h3>Compartir por WhatsApp</h3>
+    <div class="meta">${opt.borrador?"<b style=\"color:#8a6200\">Atención: es un borrador, todavía no se ha emitido.</b> ":""}Revise o ajuste el mensaje antes de enviarlo. Incluye solo las sedes y los días seleccionados.</div>
+    <textarea id="wTxt" rows="14" style="width:100%;font-size:13px;line-height:1.4;resize:vertical">${esc(txt)}</textarea>
+    <div class="btns"><button id="wNo">Cancelar</button><button id="wCopy">Copiar texto</button>${puedeArchivo?'<button id="wPdf">Compartir con PDF</button>':""}<button class="pri" id="wOk" style="background:#1fa855;border-color:#1fa855">Abrir WhatsApp</button></div></div></div>`;
+  const cerrar=()=>host.innerHTML="",val=()=>$("wTxt").value;
+  $("wNo").onclick=cerrar;$("wbg").onclick=e=>{if(e.target.id==="wbg")cerrar()};
+  $("wCopy").onclick=async()=>{try{await navigator.clipboard.writeText(val());toast("Texto copiado")}catch(e){$("wTxt").select();document.execCommand("copy");toast("Texto copiado")}};
+  $("wOk").onclick=()=>{window.open("https://wa.me/?text="+encodeURIComponent(val()),"_blank","noopener");cerrar()};
+  if($("wPdf"))$("wPdf").onclick=async()=>{const b=$("wPdf");b.disabled=true;b.innerHTML='<span class="spin"></span>Preparando PDF…';
+    try{const blob=await makePdf({blob:true});if(!blob)throw new Error("sin PDF");
+      await navigator.share({text:val(),files:[new File([blob],fileBase()+".pdf",{type:"application/pdf"})]});cerrar()}
+    catch(e){if(e&&e.name!=="AbortError")toast("No se pudo compartir el PDF: "+e.message);b.disabled=false;b.textContent="Compartir con PDF"}};
 }
 
 /* ===================== Excel ===================== */
@@ -570,7 +660,8 @@ function makeXls(){
     "Tmín °C":c.tmin,"Tmáx °C":c.tmax,"Viento medio máx km/h":c.wlo,"Ráfaga máx km/h":c.whi,
     "Precip mín mm":c.plo,"Precip máx mm":c.phi,"Precip mediana mm":c.pmed,"Prob. precip %":c.pprob,"Sensación térmica máx °C":c.tap,"Índice UV máx":c.uv,
     "ISO 0° mín m":s.iso?c.isoLo:null,"ISO 0° máx m":s.iso?c.isoHi:null,"Código WMO":c.code,
-    "Riesgo":RISK_TXT[c.risk],"Motivo":(c.why||[]).join("; ")})}));
+    "Riesgo":RISK_TXT[c.risk],"Motivo":(c.why||[]).join("; "),
+    "Inicio evento":evVisible(c)?hh(c.ev.ini):null,"Hora del máximo":evVisible(c)?hh(c.ev.max):null,"Término evento":evVisible(c)?hh(c.ev.fin):null})}));
   const ws=XLSX.utils.aoa_to_sheet([[S.pdf.title||PDF_TITLE_DEF],[`Emisión: ${longDate(EMI.fecha)}, ${EMI.hora} Hrs (Chile)`],[`Elaborado por: ${autorTxt()}`],[]]);
   XLSX.utils.sheet_add_json(ws,rows,{origin:"A5"});
   ws["!cols"]=[{wch:26},{wch:18},{wch:10},{wch:11},{wch:10}];
@@ -632,13 +723,23 @@ async function makeDocx(){
         const lines=[T(txtT(c).replace(" a ","-"),{bold:true,size:15}),T(txtW(c),{break:1,size:14}),T(txtP(c),{break:1,size:14})];
         if(txtSU(c))lines.push(T(txtSU(c),{break:1,size:12,color:"464646"}));
         if(s.iso&&c.isoLo!=null)lines.push(T(txtIso(c),{break:1,size:12,color:"464646"}));
-        if(c.risk>0&&c.why&&c.why.length)lines.push(T(c.why[0],{break:1,size:12,color:c.risk===2?"961E00":"785500"}));
+        if(c.risk>0&&c.why&&c.why.length)lines.push(T(c.why[0]+(evVisible(c)?" · "+evCorto(c.ev):""),{break:1,size:12,color:c.risk===2?"961E00":"785500"}));
         return new TableCell({width:{size:DAYW,type:WidthType.DXA},shading:{type:ShadingType.CLEAR,fill:tint(RISK_RGB[c.risk]),color:"auto"},verticalAlign:VerticalAlign.CENTER,
           margins:{left:70,right:50,top:10,bottom:10},
           borders:{left:{style:BorderStyle.SINGLE,size:36,color:hex(RISK_RGB[c.risk])},top:thin,bottom:thin,right:thin},
           children:[new Paragraph({spacing:{before:0,after:0},children:[...(im?[new ImageRun({data:im,transformation:{width:22,height:22}}),T("  ")]:[]),...lines]})]});
       })]}));
     body.push(new Table({width:{size:USABLE,type:WidthType.DXA},columnWidths:[CITYW,...DATES.map(()=>DAYW)],layout:TableLayoutType.FIXED,rows:[head,...rows]}));
+  }
+  const evs=filasEventos();
+  if(evs.length){
+    body.push(new Paragraph({spacing:{before:240,after:80},children:[T("Horario de los eventos (hora local de cada sede)",{bold:true,size:18,color:NAVY})]}));
+    const cw=[2600,1800,1300,2600,1500,2200,1500,898],cell=(t,o)=>new TableCell({width:{size:cw[o.i],type:WidthType.DXA},shading:o.fill?{type:ShadingType.CLEAR,fill:o.fill,color:"auto"}:undefined,
+      margins:{left:60,right:60,top:20,bottom:20},children:[new Paragraph({children:[T(t,{size:15,bold:!!o.b,color:o.c})]})]});
+    const hdr=["Mall Plaza","Día","Nivel","Parámetro","Inicio","Máximo","Término","Modelos"];
+    body.push(new Table({width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:TableLayoutType.FIXED,rows:[
+      new TableRow({tableHeader:true,children:hdr.map((h,i)=>cell(h,{i,fill:HEAD,c:"FFFFFF",b:1}))}),
+      ...evs.map(r=>new TableRow({children:[r.sede,r.dia,r.nivel,r.par,r.ini,r.max,r.fin,r.mod].map((t,i)=>cell(t,{i,b:i===2,fill:i===2?tint(RISK_RGB[r.lv]):null}))}))]}));
   }
   body.push(new Paragraph({spacing:{before:200},children:[T("Criterios del semáforo (moderado / alto)",{bold:true,size:16,color:NAVY})]}));
   body.push(new Paragraph({children:[T(critText(),{size:15,color:"323232"})]}));
