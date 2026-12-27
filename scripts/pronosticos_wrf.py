@@ -14,7 +14,8 @@ en 850 hPa (situación sinóptica). Viento, nubes, lluvia y visibilidad son de l
 la situación sinóptica mira además el mar a menos de 90 km.
 
 Métodos
-  Racha: U10 + 7,71·u* (ráfaga turbulenta del IFS), igual que extraer_bahias.py.
+  Racha: U10 + 7,71·u* (ráfaga turbulenta del IFS), igual que extraer_bahias.py. El texto la menciona si supera el tope
+    del viento sostenido en 5 kt o más; con viento de hasta 10 kt, solo si lo supera en 10 kt o más.
   Visibilidad: extinción de Stoelinga y Warner (1999), J. Appl. Meteor., 38, 385-403. Solo agua y hielo del modelo:
     no ve bruma ni humo. Se informa 10 km como máximo, como en los pronósticos oficiales.
   Mar en área oceánica: el WRF no calcula olas. Se usa GFS-Wave (WAVEWATCH III, NOAA) que publica MeteoIA.
@@ -225,7 +226,7 @@ def bloque_viento(u, v, racha):
         lo = hi - 10
     if hi == lo:
         lo = hi - 5
-    return dict(d=d, cte=cte, lo=lo, hi=hi, med=float(p50), max=cinco(p98, True), racha=cinco(np.percentile(racha, 95), True),
+    return dict(d=d, cte=cte, lo=lo, hi=hi, med=float(p50), max=cinco(p98, True), racha=cinco(np.percentile(racha, 95), True), racha_kt=float(np.percentile(racha, 95)),
                 calma=p85 < 4, var=cte < 0.55)
 
 
@@ -234,7 +235,7 @@ def fuerza(b, con_extremo=True):
         return ""
     t = f"{b['lo']}/{b['hi']} KT" if b["lo"] else f"2/{b['hi']} KT"
     if con_extremo:
-        if b["racha"] >= b["hi"] + 10:
+        if b["racha_kt"] >= b["hi"] + (10 if b["hi"] <= 10 else 5):
             t += f" RACHAS {b['racha']} KT"
         elif b["max"] > b["hi"]:
             t += f" OCASIONAL {b['max']} KT"
