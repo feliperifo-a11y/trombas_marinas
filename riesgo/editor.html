@@ -649,12 +649,18 @@ async function saveUser(){
 function genClave(){const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789",r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>a[x%a.length]).join("")}
 
 /* ---------- estaciones de referencia ---------- */
+function resumenFuentes(d){const e=d.estado||{},cnt=o=>{const v=Object.values(o||{});return [v.filter(x=>x==="ok").length,v.length]};
+  const [mo,mt]=cnt(e.metar),[dO,dt]=cnt(e.dmc);let h=` · METAR ${mo}/${mt} con datos`;
+  if(d.dmcConfigurada){h+=` · DMC ${dO}/${dt} con datos`;
+    const errs={};Object.values(e.dmc||{}).forEach(x=>{if(x!=="ok")errs[x]=(errs[x]||0)+1});
+    const top=Object.entries(errs).sort((a,b)=>b[1]-a[1])[0];if(top)h+=` <small style="color:#b3261e">(${esc(top[0])}${top[1]>1?" ×"+top[1]:""})</small>`}
+  return h}
 async function cargarEstaciones(forzar){
   $("eMsg").textContent="Consultando…";
   let d;try{d=await api("obs/estado"+(forzar?"?forzar=1":""))}catch(e){$("eMsg").textContent="Error: "+e.message;return}
   const edad=t=>t?Math.round((Date.now()/1000-t)/60):null,est=f=>!f?"–":f.ok?(edad(f.t)<=90?`<b style="color:#13703c">● Al día</b>`:`<b style="color:#8a6200">● Atrasada</b>`):`<b style="color:#b3261e">● ${esc(f.error||"Sin datos")}</b>`;
   const hora=(f,s)=>f&&f.ok?horaObs(f.t,s):"";
-  $("eMsg").innerHTML=`Consulta ${new Date(d.t).toLocaleString("es-CL",{timeZone:TZ.CL,dateStyle:"short",timeStyle:"short"})}`+(d.dmcConfigurada?"":` · <b style="color:#8a6200">DMC sin credenciales</b>`)+(d.estado&&d.estado.metarError?` · METAR: ${esc(d.estado.metarError)}`:"");
+  $("eMsg").innerHTML=`Consulta ${new Date(d.t).toLocaleString("es-CL",{timeZone:TZ.CL,dateStyle:"short",timeStyle:"short"})}`+(d.dmcConfigurada?"":` · <b style="color:#8a6200">DMC sin credenciales</b>`)+(d.estado&&d.estado.metarError?` · METAR: ${esc(d.estado.metarError)}`:"")+resumenFuentes(d);
   const enLinea=f=>f&&f.ok&&edad(f.t)<=90;
   let fuera=0;
   const filas=S.sites.map(s=>{const o=d.sitios[s.id]||{};
