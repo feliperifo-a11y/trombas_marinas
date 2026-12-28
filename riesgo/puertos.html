@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pronóstico portuario · Terminales mineros</title>
+<meta name="theme-color" content="#0b2545">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="stylesheet" href="../assets/leaflet.css">
+<link rel="stylesheet" href="../assets/sitio.css">
+<link rel="stylesheet" href="riesgo.css">
+<script src="../assets/leaflet.js"></script>
+<style>
+.linea{display:flex;gap:2px;background:rgba(255,255,255,.1);border-radius:9px;padding:3px;margin-left:14px}
+.linea a{color:#cfe0f1;text-decoration:none;font-weight:700;font-size:13.5px;padding:6px 12px;border-radius:7px}
+.linea a.on{background:#fff;color:#0b2545}
+.dtabs button small{font-size:11px;color:var(--muted);font-weight:600}
+.pt{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 12px}
+.pt th,.pt td{border-top:1px solid var(--line2);padding:6px 6px;text-align:center}
+.pt th[scope=row]{text-align:left;color:var(--muted);font-weight:600;white-space:nowrap}
+.pt thead th{font-size:12.5px;color:var(--muted);font-weight:700}
+.pt td.x{font-weight:800;color:#b3261e}
+.pt td.a{font-weight:800;color:#8a6200}
+.pill{display:inline-block;font-size:11px;font-weight:800;border-radius:5px;padding:1px 5px;margin:1px;color:#fff}
+.pE{background:#7a5cc4}.pMT{background:#e08a00}.pT{background:#b3261e}.pVF{background:#c2410c}.pM{background:#2b6cb0}.pMA{background:#1a3d8f}.pL{background:#5d6e80}
+.st{display:inline-block;width:100%;border-radius:6px;padding:3px 0;font-weight:800;font-size:12px}
+.st0{background:var(--r0b);color:var(--r0t)}.st1{background:var(--r1b);color:var(--r1t)}.st2{background:var(--r2b);color:var(--r2t)}
+.vent{margin:6px 0 12px}
+.vent .vh{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:4px}
+.vent .vb{display:grid;grid-template-columns:repeat(40,1fr);gap:1px;height:22px}
+.vent .vb i{display:block;border-radius:2px;cursor:pointer}
+.vent .vb i.s0{background:#1e9e57}.vent .vb i.s1{background:#e8b400}.vent .vb i.s2{background:#d33a2c}.vent .vb i.sn{background:#d5dde6}
+.vent .vb i.on{outline:2px solid #0b2545;outline-offset:1px}
+.vent .vd{display:grid;grid-template-columns:repeat(10,1fr);font-size:11px;color:var(--muted);margin-top:3px}
+.vent .vd span{border-left:1px solid var(--line);padding-left:3px}
+.norma{background:#f5f8fb;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.norma b{color:var(--ink)}.norma ul{margin:4px 0 0;padding-left:18px}.norma li{margin:2px 0}
+.lims{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:6px 0 0}
+.lims span b{color:var(--ink)}
+.oficial{display:flex;gap:10px;align-items:flex-start;border:1px solid #b9cbe0;background:#eef4fb;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.oficial svg{width:22px;height:22px;flex:none;color:#2b5a8a}
+.demo{background:#fff4d6;border:1px solid #e8c766;color:#6b4e00;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.emi{font-size:13px;color:var(--muted);margin-top:6px}
+.emi b{color:var(--ink)}
+@media (max-width:600px){.pt{font-size:12px}.pt th,.pt td{padding:5px 2px}.pt .st{font-size:10.5px}.linea{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <a class="brand" href="https://meteoia.cl"><span class="mk"><img src="../assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
+  <span class="sep"></span><span class="brand2">ApoyoMet</span>
+  <nav class="linea" aria-label="Línea de pronóstico"><a href="editor.html">Centros comerciales</a><a class="on" href="puertos.html" aria-current="page">Puertos</a></nav>
+  <nav class="seg" aria-label="Vista"><a class="on" href="#">Editor</a><a href="#">Cliente</a></nav>
+  <div class="reloj"><span class="h" id="hora">–</span><span id="fuenteTop">Viento ECMWF · Olas GFS-Wave · WRF 3 km</span></div>
+</header>
+
+<main class="pg">
+  <div class="demo">Maqueta con datos de prueba, para revisar el diseño. No corresponde al pronóstico real.</div>
+  <div class="ttl">
+    <div><div class="eyebrow">Borrador / Editor · Terminales mineros</div><h1>Pronóstico portuario por terminal</h1><div class="rango" id="rango"></div>
+      <div class="emi" id="emi"></div></div>
+    <div class="acts">
+      <button class="btn">Actualizar pronóstico</button>
+      <button class="btn wa">WhatsApp</button>
+      <button class="btn pri">Revisar y emitir →</button>
+    </div>
+  </div>
+  <div class="dtabs" id="dTabs" role="tablist" aria-label="Día del pronóstico"></div>
+  <div class="pnl" id="pnl">
+    <section class="mapCard">
+      <div id="rmap" role="application" aria-label="Mapa de terminales"></div>
+      <div class="mapTit">Terminales mineros</div>
+      <div class="leyMapa"><span><i style="background:#d33a2c"></i>Cierre probable</span><span><i style="background:#e8b400"></i>Restringido</span><span><i style="background:#1e9e57"></i>Operativo</span></div>
+    </section>
+    <div class="pcol">
+      <section class="crd"><div class="crdH"><h2>Terminales por estado</h2></div><div class="prio" id="prioList"></div>
+        <div class="prioPie">Estado según los límites de cierre de puerto de cada Capitanía, comparados con el modelo mar afuera.</div></section>
+      <section class="crd ficha" id="ficha"></section>
+    </div>
+  </div>
+</main>
+<footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Modelos: ECMWF IFS 0,25° (viento), NOAA GFS-Wave 0,25° (olas) y nivel del mar Météo-France/Copernicus, vía <a href="https://open-meteo.com/">Open-Meteo</a>; WRF MeteoIA 3 km. Estado de puerto: SITPORT (DIRECTEMAR). Estimación referencial: no es aviso oficial ni reemplaza a la Autoridad Marítima.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nf=(v,d=0)=>v==null||!isFinite(v)?"–":Number(v).toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});
+const TZ="America/Santiago";
+// Terminales y límites de las resoluciones de cada Capitanía de Puerto (los mismos de meteoia.cl/minera.html).
+// cierre: viento de suspensión de permanencia/carga (kt); man: viento de maniobras/atraque (kt); ola: altura límite (m); tmax: período máx. asociado (s).
+const PUERTOS=[
+ {id:"ant",nombre:"Antofagasta",zona:"Referencia logística",pos:[-23.645,-70.405],res:"C.P. Antofagasta N° 12.250/49 de 2024",man:14,cierre:20,ola:1.5,
+  norma:["Atraque: 10 a 14 kt según sitio, eslora y dirección","Desatraque: 20 kt del S-SW, 14 kt con componente norte","Permanencia y carga: 20 kt del S-SW","Acceso a la dársena: ola de 1,50 a 1,65 m según eslora y maniobra"]},
+ {id:"col",nombre:"Coloso",zona:"Antofagasta",pos:[-23.757,-70.464],res:"C.P. Antofagasta N° 12.000/112 de 2020",man:14,cierre:20,ola:2.0,tmax:10,
+  norma:["Atraque: 14 kt","Desatraque, permanencia y carga: 20 kt","Ola: 2,0 m, con período de hasta 10 s","Mal tiempo: sobre 20 kt y 2,0 m. Temporal: sobre 25 kt y 2,0 m"]},
+ {id:"pad",nombre:"Punta Padrones",zona:"Caldera",pos:[-27.051,-70.839],res:"C.P. Caldera N° 12.530/7 de 2012",man:15,cierre:20,ola:1.0,
+  norma:["Atraque: 15 kt","Desatraque y corrida: 20 kt","Carga: 15 kt de componente norte, 20 kt de componente sur","Ola: 1,0 m"]},
+ {id:"tot",nombre:"Totoralillo",zona:"Norte de Caldera",pos:[-26.848,-70.815],res:"C.P. Caldera N° 12.000/1695 de 2020",man:15,cierre:20,ola:1.0,
+  norma:["Atraque: 15 kt; 10 kt sin correntómetro","Desatraque y corrida: 15 o 18 kt según tonelaje","Carga: 20 kt","Ola: 1,0 m"]},
+ {id:"sai",nombre:"San Antonio",zona:"Región de Valparaíso",pos:[-33.592,-71.618],res:"C.P. San Antonio N° 12.000/697 de 2024 y N° 12.000/565 de 2023",man:20,cierre:25,ola:1.8,tmax:12,
+  norma:["Maniobras: 10 a 20 kt según nave, eslora y dirección","Ola: 1,8 a 2,0 m, con período de hasta 12 s","Carga: 25 kt. Permanencia: 30 kt","Naves menores: tiempo variable 15–20 kt, mal tiempo 21–30 kt, temporal sobre 30 kt"]}
+];
+const ST_TXT=["Operativo","Restringido","Cierre probable"],ST_HEX=["#1e9e57","#e8b400","#d33a2c"];
+const CAT_TXT={E:"Aviso especial",MT:"Mal tiempo",T:"Temporal",VF:"Viento fuerte",M:"Marejadas",MA:"Marejadas anormales"};
+const rosa=d=>d==null?"":["N","NE","E","SE","S","SW","W","NW"][Math.round(((d%360)+360)%360/45)%8];
+
+/* Datos de prueba: series horarias de 10 días con un evento de viento N y una marejada del SW */
+function datosPrueba(){
+  const t0=Date.UTC(2026,11,29,3),H=240,P={};
+  const base={ant:[9,0.9,11],col:[9,1.1,11],pad:[10,0.55,12],tot:[9,0.5,12],sai:[11,1.1,13]};
+  PUERTOS.forEach((p,k)=>{const [v0,h0,t0p]=base[p.id];const q={t:[],vel:[],dir:[],hs:[],tp:[],dp:[],z:[]};
+    for(let i=0;i<H;i++){const tt=t0+i*36e5,hl=(i+3+24)%24,dia=Math.floor(i/24);
+      let v=v0+5*Math.sin((hl-9)/24*2*Math.PI)+(k%2)*1.5,dir=200+30*Math.sin(i/17);
+      if(dia===2&&hl>=10&&hl<=22){v+={ant:13,col:13,pad:7,tot:5,sai:3}[p.id];dir=10}           // viento norte el día 3
+      if(dia===6){v+=4}
+      let h=h0+.25*Math.sin(i/20),tp=t0p;
+      if(dia>=3&&dia<=4){h+=1.3*Math.exp(-Math.pow((i-90)/14,2));tp+=4}  // marejada del SW días 4–5
+      q.t.push(tt);q.vel.push(Math.max(1,Math.round(v)));q.dir.push(Math.round(dir));q.hs.push(Math.round(Math.max(.3,h)*10)/10);q.tp.push(Math.round(tp));q.dp.push(235);
+      q.z.push(Math.round(.55*Math.cos((i/12.42)*2*Math.PI)*100)/100)}
+    P[p.id]=q});
+  return P;
+}
+/* Categorías (mismas reglas de minera.html, simplificadas para la maqueta) */
+function cats(v,d,h,tp,dp){const c=[];const norte=d!=null&&Math.cos(d*Math.PI/180)>=0;
+  if(norte){if(v>=34)c.push("T");else if(v>=20)c.push("MT");else if(v>=15)c.push("E")}else if(v>=34)c.push("VF");
+  const dd=((dp%360)+360)%360;if(dd>=202.5&&dd<337.5){if(h>4||(tp>=18&&h>=2))c.push("MA");else if(h>=2||(dd>=202.5&&dd<292.5&&h>=3))c.push("M")}
+  return c}
+function estadoTramo(p,x){if(!x)return null;let s=0;const mot=[];
+  if(x.v>=p.cierre){s=2;mot.push(`viento ${rosa(x.d)} ${x.v} kt (cierre ${p.cierre} kt)`)}
+  else if(x.v>=p.man){s=Math.max(s,1);mot.push(`viento ${rosa(x.d)} ${x.v} kt (maniobras ${p.man} kt)`)}
+  if(x.h>=p.ola){s=2;mot.push(`ola ${nf(x.h,1)} m (límite ${nf(p.ola,1)} m)`)}
+  else if(x.h>=p.ola*.85){s=Math.max(s,1);mot.push(`ola ${nf(x.h,1)} m, cerca del límite de ${nf(p.ola,1)} m`)}
+  if(x.c.includes("T")||x.c.includes("MA"))s=2;else if(x.c.length&&s<1)s=1;
+  return {s,mot}}
+let D=null,DIAS=[],SEL="pad",DIA=null,TRAMO=null,map=null,MK={};
+function procesar(P){D={};DIAS=[];
+  PUERTOS.forEach(p=>{const q=P[p.id],tr={};
+    q.t.forEach((t,i)=>{const f=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hour12:false}).formatToParts(new Date(t));
+      const g=k=>f.find(x=>x.type===k).value,dia=`${g("year")}-${g("month")}-${g("day")}`,b=Math.floor((+g("hour")%24)/6);
+      const k=dia+"|"+b;(tr[k]=tr[k]||[]).push(i);if(!DIAS.includes(dia))DIAS.push(dia)});
+    D[p.id]={};
+    Object.entries(tr).forEach(([k,ii])=>{if(ii.length<3)return;const mx=a=>Math.max(...ii.map(i=>a[i]));const iv=ii.reduce((a,i)=>q.vel[i]>q.vel[a]?i:a,ii[0]),ih=ii.reduce((a,i)=>q.hs[i]>q.hs[a]?i:a,ii[0]);
+      const x={v:mx(q.vel),d:q.dir[iv],h:mx(q.hs),tp:q.tp[ih],dp:q.dp[ih],z:[Math.min(...ii.map(i=>q.z[i])),mx(q.z)]};
+      x.c=[...new Set(ii.flatMap(i=>cats(q.vel[i],q.dir[i],q.hs[i],q.tp[i],q.dp[i])))];
+      Object.assign(x,estadoTramo(p,x));D[p.id][k]=x})});
+  DIAS=DIAS.filter(d=>PUERTOS.some(p=>[0,1,2,3].some(b=>D[p.id][d+"|"+b]))).slice(0,10);DIA=DIA||DIAS[0]}
+const tramo=(id,d,b)=>D[id][d+"|"+b];
+const peorDia=(id,d)=>{const s=[0,1,2,3].map(b=>tramo(id,d,b)).filter(Boolean).map(x=>x.s);return s.length?Math.max(...s):-1};
+const diaTxt=(d,largo)=>new Intl.DateTimeFormat("es-CL",{weekday:largo?"long":"short",day:"numeric",timeZone:"UTC"}).format(new Date(d+"T12:00Z")).replace(".","");
+const TR=["00–06","06–12","12–18","18–24"];
+function render(){
+  $("rango").textContent=`${diaTxt(DIAS[0],true)} al ${diaTxt(DIAS[DIAS.length-1],true)} · 10 días`;
+  $("emi").innerHTML=`Emisión prevista: <b>diaria, después de la corrida WRF de 00 UTC</b> (≈ 09:00 Chile). Si el WRF corre también a 12 UTC, segunda emisión ≈ 21:00.`;
+  $("dTabs").innerHTML=DIAS.map((d,n)=>{const w=Math.max(...PUERTOS.map(p=>peorDia(p.id,d)));
+    return `<button data-d="${d}" class="${d===DIA?"on":""}"><i style="background:${w<0?"#b8c2cc":ST_HEX[w]}"></i>${diaTxt(d)}${n>=5?" <small>tend.</small>":""}</button>`}).join("");
+  $("dTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{DIA=b.dataset.d;TRAMO=null;render()});
+  const L=[...PUERTOS].sort((a,b)=>peorDia(b.id,DIA)-peorDia(a.id,DIA));
+  $("prioList").innerHTML=L.map(p=>{const w=peorDia(p.id,DIA),tt=[0,1,2,3].map(b=>tramo(p.id,DIA,b)).filter(Boolean),m=tt.filter(x=>x.s===w&&x.mot.length)[0];
+    const iv=tt.findIndex(x=>x.s===w),txt=w>0?(m?m.mot[0]:(tt[iv].c.map(c=>CAT_TXT[c]).join(", ")))+` · ${TR[[0,1,2,3].find(b=>tramo(p.id,DIA,b)&&tramo(p.id,DIA,b).s===w)]} h`:"Dentro de los límites";
+    return `<div class="prow${p.id===SEL?" sel":""}" data-p="${p.id}"><div class="pn"><span>${esc(p.nombre)}</span></div><div></div><div class="pc">${esc(txt)} <small>· ${esc(p.zona)}</small></div><span class="bdg b${Math.max(w,0)}">${ST_TXT[Math.max(w,0)]}</span></div>`}).join("");
+  $("prioList").querySelectorAll(".prow").forEach(r=>r.onclick=()=>{SEL=r.dataset.p;TRAMO=null;render()});
+  ficha();mapa()}
+function ficha(){const p=PUERTOS.find(x=>x.id===SEL),w=peorDia(p.id,DIA),tt=[0,1,2,3].map(b=>tramo(p.id,DIA,b));
+  const fila=(nom,f)=>`<tr><th scope="row">${nom}</th>${tt.map((x,b)=>`<td${x?f(x,b)[1]:""}>${x?f(x,b)[0]:"–"}</td>`).join("")}</tr>`;
+  const ok=[];DIAS.forEach(d=>[0,1,2,3].forEach(b=>{const x=tramo(p.id,d,b);ok.push({d,b,s:x?x.s:null})}));
+  // texto de ventanas del día
+  const seg=[];tt.forEach((x,b)=>{if(!x)return;const prev=seg[seg.length-1];if(prev&&prev.s===x.s)prev.b2=b;else seg.push({s:x.s,b1:b,b2:b,mot:x.mot})});
+  const frase=seg.map((g,n)=>`${(n?["operable","restringido","cierre probable"]:["Operable","Restringido","Cierre probable"])[g.s]} de ${TR[g.b1].slice(0,2)} a ${TR[g.b2].slice(3)} h${g.s&&g.mot.length?" por "+g.mot[0]:""}`).join("; ")+".";
+  $("ficha").innerHTML=`<div class="fe">${esc(diaTxt(DIA,true))} / ${esc(p.zona)}</div>
+   <div class="ft"><h3>${esc(p.nombre)}</h3><span class="bdg b${Math.max(w,0)}">${ST_TXT[Math.max(w,0)]}</span></div>
+   <div class="oficial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg><div><b>Estado SITPORT:</b> abierto, sin restricciones <small>(se leerá de DIRECTEMAR)</small><br><b>Avisos oficiales vigentes:</b> ninguno. Los avisos de la Autoridad Marítima siempre prevalecen sobre esta estimación.</div></div>
+   <div class="motivo m${Math.max(w,0)}"><span>${esc(frase)}</span></div>
+   <table class="pt"><thead><tr><th></th>${TR.map(t=>`<th>${t} h</th>`).join("")}</tr></thead><tbody>
+    ${fila("Viento, kt",x=>[`${rosa(x.d)} ${x.v}`,x.v>=p.cierre?' class="x"':x.v>=p.man?' class="a"':""])}
+    ${fila("Ola, m",x=>[nf(x.h,1),x.h>=p.ola?' class="x"':x.h>=p.ola*.85?' class="a"':""])}
+    ${fila("Período, s",x=>[`${x.tp} ${rosa(x.dp)}`,""])}
+    ${fila("Marea, m",x=>[`${nf(x.z[0],1)} / ${nf(x.z[1],1)}`,""])}
+    ${fila("Aviso (modelo)",x=>[x.c.length?x.c.map(c=>`<b class="pill p${c}" title="${CAT_TXT[c]}">${c}</b>`).join(""):"–",""])}
+    ${fila("Estado",x=>[`<span class="st st${x.s}">${ST_TXT[x.s]}</span>`,""])}
+   </tbody></table>
+   <div class="vent"><div class="vh"><b style="color:var(--ink)">Ventanas para operar · 10 días</b><span>tramos de 6 h</span></div>
+    <div class="vb">${ok.map(o=>`<i class="${o.s==null?"sn":"s"+o.s}${o.d===DIA?" on":""}" data-d="${o.d}" title="${diaTxt(o.d)} ${TR[o.b]} h: ${o.s==null?"sin datos":ST_TXT[o.s]}"></i>`).join("")}</div>
+    <div class="vd">${DIAS.map((d,n)=>`<span>${diaTxt(d)}${n>=5?"*":""}</span>`).join("")}</div>
+    <div class="note" style="margin-top:4px">* Desde el sexto día, solo tendencia.</div></div>
+   <div class="norma"><b>Límites de la Capitanía de Puerto</b> · ${esc(p.res)}<ul>${p.norma.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="lims"><span>Cierre por viento: <b>${p.cierre} kt</b></span><span>Maniobras: <b>${p.man} kt</b></span><span>Ola: <b>${nf(p.ola,1)} m</b>${p.tmax?` (período hasta ${p.tmax} s)`:""}</span></div>
+    <div class="note" style="margin-top:6px">Los límites valen en el muelle; el modelo es mar afuera, por lo que el estado es una estimación.</div></div>`;
+  $("ficha").querySelectorAll(".vb i").forEach(i=>i.onclick=()=>{DIA=i.dataset.d;render()})}
+function mapa(){if(!map){map=L.map("rmap",{zoomControl:false,attributionControl:true}).fitBounds([[-22.8,-72.5],[-34.2,-69.8]]);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Imagen © Esri",maxZoom:16}).addTo(map);L.control.zoom({position:"topright"}).addTo(map)}
+  PUERTOS.forEach(p=>{const w=Math.max(peorDia(p.id,DIA),0);if(MK[p.id])map.removeLayer(MK[p.id]);
+    MK[p.id]=L.circleMarker(p.pos,{radius:p.id===SEL?11:8,color:"#fff",weight:2,fillColor:ST_HEX[w],fillOpacity:1}).addTo(map)
+      .bindTooltip(p.nombre,{permanent:true,direction:p.id==="ant"||p.id==="tot"?"left":"right",className:"mtip"}).on("click",()=>{SEL=p.id;render()})})}
+function reloj(){$("hora").textContent=new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"UTC"}).format(new Date())+" UTC"}
+reloj();setInterval(reloj,30000);
+procesar(datosPrueba());render();
+</script>
+</body>
+</html>
