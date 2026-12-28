@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pronóstico portuario · Editor</title>
+<meta name="theme-color" content="#0b2545">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/ios-180.png">
+<link rel="stylesheet" href="assets/leaflet.css">
+<link rel="stylesheet" href="assets/sitio.css">
+<link rel="stylesheet" href="riesgo.css">
+<link rel="stylesheet" href="puertos.css">
+<script src="assets/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body data-modo="editor">
+<header class="hdr">
+  <a class="brand" href="https://meteoia.cl"><span class="mk"><img src="assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
+  <span class="sep"></span><span class="brand2">Puertos</span>
+  <nav class="seg hidden" id="seg" aria-label="Vista"><a class="on" aria-current="page" href="editor">Editor</a><a  href="./">Cliente</a></nav>
+  <div class="reloj"><span class="h" id="hora">–</span><span id="fuenteTop">Viento ECMWF · Olas GFS-Wave · WRF 3 km</span></div>
+  <div class="ubar" id="ubar"></div>
+</header>
+<main class="pg">
+  <div class="ttl">
+    <div><div class="eyebrow">Borrador / Editor · Terminales</div><h1>Pronóstico portuario por terminal</h1><div class="rango" id="rango"></div>
+      <div class="emi" id="emi">Cargando datos…</div></div>
+    <div class="acts">
+      <button class="btn" id="btnAct">Actualizar pronóstico</button>
+      <button class="btn" id="btnPdf">PDF</button>
+      <button class="btn wa" id="btnWa">WhatsApp</button>
+      <button class="btn pri" id="btnEmitir">Revisar y emitir →</button>
+    </div>
+  </div>
+  <div class="dtabs" id="dTabs" role="tablist" aria-label="Día del pronóstico"></div>
+  <div class="box hidden" id="vacio" style="padding:30px;text-align:center"><b id="vacioTxt">Cargando…</b></div>
+  <div class="pnl" id="pnl">
+    <section class="mapCard">
+      <div id="rmap" role="application" aria-label="Mapa de terminales"></div>
+      <div class="mapTit">Terminales</div>
+      <div class="leyMapa"><span><i style="background:#d33a2c"></i>Cierre probable</span><span><i style="background:#e8b400"></i>Restringido</span><span><i style="background:#1e9e57"></i>Operativo</span></div>
+    </section>
+    <div class="pcol">
+      <section class="crd"><div class="crdH"><h2>Terminales por estado</h2></div><div class="prio" id="prioList"></div>
+        <div class="prioPie">Estado según los límites de cierre de puerto de cada Capitanía, comparados con el modelo mar afuera.</div></section>
+      <section class="crd ficha" id="ficha"></section>
+    </div>
+  </div>
+
+  <section class="sec"><h2>Comentario general de la emisión</h2>
+    <textarea id="general" class="nota" maxlength="1000" placeholder="Opcional: situación sinóptica, observaciones para todos los terminales"></textarea></section>
+  <section class="sec"><h2>Emisiones</h2><div class="box" id="emisiones">Cargando…</div></section>
+  <section class="sec hidden" id="secUsuarios"><h2>Usuarios</h2>
+    <div class="box"><div id="uTabla">Cargando…</div>
+      <h3 style="margin:16px 0 0">Crear o modificar usuario</h3>
+      <form class="uform" id="uForm" autocomplete="off">
+        <label>Número de usuario<input id="uUsr" required></label>
+        <label>Nombre o empresa<input id="uNom"></label>
+        <label>Clave (vacía = no cambia)<input id="uCla" type="password" autocomplete="new-password"></label>
+        <label>Rol<select id="uRol"><option value="cliente">Cliente (solo ve)</option><option value="editor">Editor (emite)</option></select></label>
+        <div style="grid-column:1/-1"><div class="note">Terminales que ve (ninguno marcado = todos)</div><div class="wsel-l" id="uPts"></div></div>
+        <label class="chk"><input type="checkbox" id="uWa" checked> Puede compartir por WhatsApp</label>
+        <label class="chk"><input type="checkbox" id="uPdf" checked> Puede descargar PDF</label>
+        <label class="chk"><input type="checkbox" id="uAct" checked> Activo</label>
+        <div><button class="btn pri" type="submit">Guardar usuario</button> <span class="err" id="uErr"></span></div>
+      </form>
+    </div></section>
+</main>
+<footer class="pie"><div class="firmaPie"><img src="assets/logo-meteoia.png" alt="MeteoIA" style="height:34px;width:auto"><span>Pronóstico portuario elaborado por <b>MeteoIA</b></span></div><p>Modelos: ECMWF IFS 0,25° (viento), NOAA GFS-Wave 0,25° (olas) y nivel del mar Météo-France/Copernicus, vía <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0); WRF MeteoIA 3 km (referencial). Estado de puerto: SITPORT (DIRECTEMAR). Criterios de aviso: PD OPE-07 y O.P.I. N° 1107. Estimación referencial: no es aviso oficial ni reemplaza a la Autoridad Marítima.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+<div id="modalHost"></div>
+<script src="puertos.js"></script>
+<script>
+"use strict";
+let DATOS_T=null;
+async function cargarModelo(forzar){
+  $("emi").textContent="Consultando modelos…";
+  try{const d=await api("modelo"+(forzar?"?forzar=1":""));RAW=d.puertos;DATOS_T=d.t;procesar();render();
+    $("emi").innerHTML=`Datos del modelo: <b>${fechaHoraCL(d.t)}</b>${d.error?` <span class="err">(no se pudo renovar: ${esc(d.error)})</span>`:""}${WRF&&WRF.ciclo?` · WRF ciclo ${esc(String(WRF.ciclo).replace(/^(\d{4})(\d\d)(\d\d)(\d\d)$/,"$3-$2 $4 UTC"))}`:""}${EMI?` · Emisión vigente: ${fechaHoraCL(Date.parse(EMI.emitido))} por ${esc(EMI.por)}`:" · Sin emisiones todavía"}`;
+  }catch(e){$("emi").innerHTML=`<span class="err">No se pudieron cargar los modelos: ${esc(e.message)}</span>`;$("vacioTxt").textContent="Sin datos del modelo.";render()}}
+async function cargarEmisiones(){try{const l=await api("emisiones");
+  $("emisiones").innerHTML=l.length?`<table class="utab"><thead><tr><th>Emitida</th><th>Ciclo WRF</th><th>Por</th></tr></thead><tbody>${l.slice(0,15).map(x=>`<tr><td>${fechaHoraCL(Date.parse(x.emitido))}</td><td>${esc(x.ciclo||"–")}</td><td>${esc(x.por)}</td></tr>`).join("")}</tbody></table>`:"Todavía no hay emisiones.";
+  try{EMI=await api("emisiones/actual");if(!Object.values(NOTAS).some(Boolean))NOTAS=Object.assign({},EMI.notas||{});if(!$("general").value)$("general").value=EMI.general||""}catch(e){EMI=null}
+}catch(e){$("emisiones").textContent=e.message}}
+function emitir(){if(!D||!DIAS.length)return toast("No hay pronóstico cargado");
+  const host=$("modalHost"),res=visibles().map(p=>{const w=Math.max(...DIAS.slice(0,3).map(d=>peorDia(p.id,d)));return `<li><b>${esc(p.nombre)}</b>: ${w<0?"sin datos":ST_TXT[w]} (peor de los 3 primeros días)${NOTAS[p.id]?" · con nota":""}</li>`}).join("");
+  host.innerHTML=`<div class="mbg" id="ebg"><div class="modal"><h3>Revisar y emitir</h3><div class="note">Al emitir, los clientes verán este pronóstico con sus notas. Las restricciones SITPORT y los avisos oficiales se muestran siempre en vivo.</div><ul>${res}</ul>
+   <div class="btns"><button class="btn" id="eNo">Cancelar</button><button class="btn pri" id="eOk">Emitir ahora</button></div></div></div>`;
+  const cerrar=()=>host.innerHTML="";$("eNo").onclick=cerrar;
+  $("eOk").onclick=async()=>{$("eOk").disabled=true;
+    try{const corte=Date.now()-36e5*12,P={};for(const p of visibles()){const q=RAW[p.id],ii=q.t.map((t,i)=>t>=corte?i:-1).filter(i=>i>=0);P[p.id]=Object.fromEntries(Object.entries(q).map(([k,a])=>[k,ii.map(i=>a[i])]))}
+      const r=await api("emisiones",{method:"POST",body:JSON.stringify({puertos:P,notas:NOTAS,general:$("general").value,ciclo:WRF&&WRF.ciclo||"",datos:DATOS_T})});
+      cerrar();toast("Pronóstico emitido");await cargarEmisiones();cargarModelo(false)}
+    catch(e){toast("No se pudo emitir: "+e.message);$("eOk").disabled=false}}}
+/* usuarios */
+const NOMP=Object.fromEntries(PUERTOS.map(p=>[p.id,p.nombre]));
+async function cargarUsuarios(){try{const l=await api("usuarios");
+  $("uTabla").innerHTML=l.length?`<table class="utab"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Terminales</th><th>Último ingreso</th><th></th></tr></thead><tbody>${l.map(u=>`<tr><td><b>${esc(u.usuario)}</b>${u.activo?"":" <small>(inactivo)</small>"}</td><td>${esc(u.nombre||"")}</td><td>${u.rol}</td><td>${u.puertos.length?u.puertos.map(x=>esc(NOMP[x]||x)).join(", "):"Todos"}</td><td>${u.ultimo?fechaHoraCL(Date.parse(u.ultimo)):"–"}</td><td><button class="btn" data-e="${esc(u.usuario)}" style="padding:4px 10px;font-size:13px">Editar</button> <button class="btn" data-x="${esc(u.usuario)}" style="padding:4px 10px;font-size:13px">Eliminar</button></td></tr>`).join("")}</tbody></table>`:"Todavía no hay usuarios.";
+  $("uTabla").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const u=l.find(x=>x.usuario===b.dataset.e);$("uUsr").value=u.usuario;$("uNom").value=u.nombre||"";$("uCla").value="";$("uRol").value=u.rol;
+    $("uPts").querySelectorAll("input").forEach(c=>c.checked=u.puertos.includes(c.value));$("uWa").checked=u.wa;$("uPdf").checked=u.informes.includes("pdf");$("uAct").checked=u.activo;$("uUsr").scrollIntoView({block:"center"})});
+  $("uTabla").querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{if(!confirm("¿Eliminar el usuario "+b.dataset.x+"?"))return;try{await api("usuarios/"+encodeURIComponent(b.dataset.x),{method:"DELETE"});cargarUsuarios()}catch(e){toast(e.message)}});
+}catch(e){$("uTabla").textContent=e.message}}
+$("uPts").innerHTML=PUERTOS.map(p=>`<label><input type="checkbox" value="${p.id}"> ${esc(p.nombre)}</label>`).join("");
+$("uForm").onsubmit=async ev=>{ev.preventDefault();$("uErr").textContent="";
+  try{await api("usuarios",{method:"POST",body:JSON.stringify({usuario:$("uUsr").value.trim(),nombre:$("uNom").value,clave:$("uCla").value||undefined,rol:$("uRol").value,
+    puertos:[...$("uPts").querySelectorAll("input:checked")].map(c=>c.value),wa:$("uWa").checked,informes:$("uPdf").checked?["pdf","word","excel"]:[],activo:$("uAct").checked})});
+    toast("Usuario guardado");$("uForm").reset();$("uAct").checked=$("uWa").checked=$("uPdf").checked=true;cargarUsuarios()}catch(e){$("uErr").textContent=e.message}};
+(async()=>{await iniciarComun();
+  $("btnAct").onclick=()=>cargarModelo(true);$("btnEmitir").onclick=emitir;
+  if(SES.rol==="admin"){$("secUsuarios").classList.remove("hidden");cargarUsuarios()}
+  await cargarEmisiones();await cargarWrf();cargarModelo(false)})();
+</script>
+</body>
+</html>

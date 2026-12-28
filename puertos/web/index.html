@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pronóstico portuario</title>
+<meta name="theme-color" content="#0b2545">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/ios-180.png">
+<link rel="stylesheet" href="assets/leaflet.css">
+<link rel="stylesheet" href="assets/sitio.css">
+<link rel="stylesheet" href="riesgo.css">
+<link rel="stylesheet" href="puertos.css">
+<script src="assets/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body data-modo="cliente">
+<header class="hdr">
+  <a class="brand" href="https://meteoia.cl"><span class="mk"><img src="assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
+  <span class="sep"></span><span class="brand2">Puertos</span>
+  <nav class="seg hidden" id="seg" aria-label="Vista"><a  href="editor">Editor</a><a class="on" aria-current="page" href="./">Cliente</a></nav>
+  <div class="reloj"><span class="h" id="hora">–</span><span id="fuenteTop">Viento ECMWF · Olas GFS-Wave · WRF 3 km</span></div>
+  <div class="ubar" id="ubar"></div>
+</header>
+<main class="pg">
+  <div class="ttl">
+    <div><div class="eyebrow" id="eyebrow">Emisión vigente</div><h1>Pronóstico portuario por terminal</h1><div class="rango" id="rango"></div>
+      <div class="emi" id="emi"></div></div>
+    <div class="acts">
+      <button class="btn pri" id="btnPdf">Descargar PDF</button>
+      <button class="btn wa" id="btnWa">WhatsApp</button>
+    </div>
+  </div>
+  <div class="notaCli hidden" id="general"></div>
+  <div class="dtabs" id="dTabs" role="tablist" aria-label="Día del pronóstico"></div>
+  <div class="box hidden" id="vacio" style="padding:30px;text-align:center"><b id="vacioTxt">Cargando…</b></div>
+  <div class="pnl" id="pnl">
+    <section class="mapCard">
+      <div id="rmap" role="application" aria-label="Mapa de terminales"></div>
+      <div class="mapTit">Terminales</div>
+      <div class="leyMapa"><span><i style="background:#d33a2c"></i>Cierre probable</span><span><i style="background:#e8b400"></i>Restringido</span><span><i style="background:#1e9e57"></i>Operativo</span></div>
+    </section>
+    <div class="pcol">
+      <section class="crd"><div class="crdH"><h2>Terminales por estado</h2></div><div class="prio" id="prioList"></div>
+        <div class="prioPie">Estado según los límites de cierre de puerto de cada Capitanía, comparados con el modelo mar afuera.</div></section>
+      <section class="crd ficha" id="ficha"></section>
+    </div>
+  </div>
+</main>
+<footer class="pie"><div class="firmaPie"><img src="assets/logo-meteoia.png" alt="MeteoIA" style="height:34px;width:auto"><span>Pronóstico portuario elaborado por <b>MeteoIA</b></span></div><p>Modelos: ECMWF IFS 0,25° (viento), NOAA GFS-Wave 0,25° (olas) y nivel del mar Météo-France/Copernicus, vía <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0); WRF MeteoIA 3 km (referencial). Estado de puerto: SITPORT (DIRECTEMAR). Criterios de aviso: PD OPE-07 y O.P.I. N° 1107. Estimación referencial: no es aviso oficial ni reemplaza a la Autoridad Marítima.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+<div id="modalHost"></div>
+<script src="puertos.js"></script>
+<script>
+"use strict";
+(async()=>{await iniciarComun();
+  try{EMI=await api("emisiones/actual");RAW=EMI.puertos;NOTAS=EMI.notas||{};procesar();
+    $("eyebrow").textContent="Emisión vigente · "+fechaHoraCL(Date.parse(EMI.emitido))+" (Chile)";
+    $("emi").innerHTML=`Emitido por ${esc(EMI.por)}${EMI.ciclo?` · WRF ciclo ${esc(String(EMI.ciclo).replace(/^(\d{4})(\d\d)(\d\d)(\d\d)$/,"$3-$2 $4 UTC"))}`:""}. Las restricciones SITPORT y los avisos oficiales se actualizan en vivo.`;
+    if(EMI.general){$("general").textContent=EMI.general;$("general").classList.remove("hidden")}
+    render()}
+  catch(e){$("vacioTxt").textContent=e.message;render()}})();
+</script>
+</body>
+</html>

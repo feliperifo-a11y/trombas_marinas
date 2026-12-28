@@ -10,3 +10,8 @@ archivo_indices/
 data/indices_costa_*.json
 data/series_puntos.json
 data/perfiles_*.json
+puertos/public/
+puertos/.dev.vars
+puertos/.wrangler/
+puertos/wrangler.dev.toml
+puertos/despliegue.log
