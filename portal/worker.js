@@ -7,7 +7,7 @@
 const SESION_H = 12;                 // duración de la sesión
 const MAX_FALLOS = 5, BLOQUEO_MIN = 15;
 const ITER = 10000;                  // PBKDF2-SHA256 (límite de CPU del plan gratuito)
-const PUBLICOS = new Set(["/login", "/login.html", "/riesgo.css", "/apoyomet.png", "/robots.txt"]);
+const PUBLICOS = new Set(["/login", "/login.html", "/riesgo.css", "/assets/logo-meteoia.png", "/robots.txt"]);
 const COOKIE = "riesgo_sesion";
 
 export default {
@@ -266,7 +266,7 @@ function fechaLocal(epochS, tz) { return new Intl.DateTimeFormat("en-CA", { time
 async function actualizarObs(env, horas) {
   const ids = [...new Set(Object.values(ESTACIONES).map(e => e[0]))];
   const base = env.METAR_URL || "https://aviationweather.gov/api/data/metar";
-  const r = await fetch(`${base}?ids=${ids.join(",")}&hours=${horas}&format=json`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (verificacion de pronostico)" } });
+  const r = await fetch(`${base}?ids=${ids.join(",")}&hours=${horas}&format=json`, { headers: { "User-Agent": "riesgo-meteoia/1.0 (verificacion de pronostico)" } });
   if (!r.ok) throw new Error("aviationweather.gov respondió " + r.status);
   const lista = await r.json();
   const porFecha = {};
@@ -380,7 +380,7 @@ function controlCalidad(o) {
 async function leerMetarActual(env) {
   const ids = [...new Set(Object.values(ESTACIONES).map(e => e[0]))];
   const base = env.METAR_URL || "https://aviationweather.gov/api/data/metar";
-  const r = await fetch(`${base}?ids=${ids.join(",")}&hours=3&format=json`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (condicion actual)" }, signal: AbortSignal.timeout(10000) });
+  const r = await fetch(`${base}?ids=${ids.join(",")}&hours=3&format=json`, { headers: { "User-Agent": "riesgo-meteoia/1.0 (condicion actual)" }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error("aviationweather.gov respondió " + r.status);
   const ult = {};
   for (const o of await r.json()) if (o && o.icaoId && o.obsTime && (!ult[o.icaoId] || o.obsTime > ult[o.icaoId].obsTime)) ult[o.icaoId] = o;
@@ -389,7 +389,7 @@ async function leerMetarActual(env) {
 async function leerDmc(env, codigo) {
   const base = env.DMC_URL || "https://climatologia.meteochile.gob.cl/application/servicios";
   const q = new URLSearchParams({ usuario: env.DMC_USUARIO, token: env.DMC_TOKEN });
-  const r = await fetch(`${base}/getDatosRecientesEma/${codigo}?${q}`, { headers: { "User-Agent": "riesgo-apoyomet/1.0 (condicion actual)", "Accept": "application/json" }, signal: AbortSignal.timeout(8000) });
+  const r = await fetch(`${base}/getDatosRecientesEma/${codigo}?${q}`, { headers: { "User-Agent": "riesgo-meteoia/1.0 (condicion actual)", "Accept": "application/json" }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error("la DMC respondió " + r.status);
   const txt = await r.text();
   let j; try { j = JSON.parse(txt); } catch (e) { throw new Error("la DMC no entregó datos (" + (txt.slice(0, 60).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || "respuesta vacía") + ")"); }

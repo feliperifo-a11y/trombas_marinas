@@ -52,8 +52,8 @@ const RISK_RGB = [[30,158,87],[232,180,0],[211,58,44]];
 const RISK_HEX = ["#1e9e57","#e8b400","#d33a2c"];
 const PDF_TITLE_DEF = "PRONÓSTICO DE RIESGO METEOROLÓGICO MALL PLAZA";
 const PDF_TITLE_OLD = "PRONÓSTICO DE RIESGO METEOROLÓGICO";
-const FIRMA = "ApoyoMet – Asesorías Marítimas y Portuarias";
-const LOGO_URL = "apoyomet.png", LOGO_RATIO = 900/366;   // firma en todas las salidas
+const FIRMA = "MeteoIA";
+const LOGO_URL = "../assets/logo-meteoia.png", LOGO_RATIO = 522/192;   // firma en todas las salidas
 
 /* Estado común: cada página lo llena (el editor desde los modelos, el visor desde la emisión). */
 let S = {sites:clone(SITES_DEFAULT), thr:clone(THR_DEFAULT), sel:{}, pdf:{title:PDF_TITLE_DEF, author:FIRMA}};
@@ -495,7 +495,7 @@ function renderCities(){
   });
 }
 
-/* ===================== Firma (logo ApoyoMet) ===================== */
+/* ===================== Firma (logo MeteoIA) ===================== */
 let LOGO_DATA=null;
 async function logoData(){
   if(LOGO_DATA)return LOGO_DATA;
@@ -504,7 +504,7 @@ async function logoData(){
   }catch(e){LOGO_DATA=null}
   return LOGO_DATA;
 }
-function autorTxt(){const a=(S.pdf.author||"").trim();return a&&a!=="CF Felipe Rifo Espósito"?a:FIRMA}
+function autorTxt(){const a=(S.pdf.author||"").trim();return a&&a!=="CF Felipe Rifo Espósito"&&!/apoyomet/i.test(a)?a:FIRMA}
 function fileBase(){return `Pronostico_Riesgo_Meteorologico_${DATES[0]}_al_${DATES[DATES.length-1]}`}
 function critText(){
   const T=S.thr,parts=[];
