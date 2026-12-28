@@ -164,7 +164,7 @@ async function api(req, env, url) {
     return json({ sitport: s.d ? Object.assign({ t: s.t, error: s.error || null }, s.d) : { t: 0, error: s.error }, avisos: a.d ? { t: a.t, actualizado: a.d.actualizado, avisos: a.d.avisos || [] } : { t: 0, error: a.error } });
   }
   if (p === "/api/wrf" && m === "GET") {
-    const d = await enCache(env, "cache:wrf", 30, () => meteoia(env, "wrf_minera.json")).catch(e => ({ t: 0, d: null, error: String(e.message || e) }));
+    const d = await enCache(env, "cache:wrf", 30, () => meteoia(env, "nubes_mia/minera/wrf_minera.json").catch(() => meteoia(env, "wrf_minera.json"))).catch(e => ({ t: 0, d: null, error: String(e.message || e) }));
     return json(d.d ? { t: d.t, ciclo: d.d.ciclo, generado: d.d.generado, fuente: d.d.fuente, puertos: filtrarPuertos(d.d.puertos, ses) } : { error: d.error || "sin datos" });
   }
 
