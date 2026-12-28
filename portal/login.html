@@ -15,7 +15,7 @@
 <div class="rz">
   <section class="box login" style="margin-top:8vh">
     <img src="/assets/logo-meteoia.png" alt="MeteoIA" class="loginLogo">
-    <h2>Pronóstico de riesgo meteorológico</h2>
+    <h2>Pronósticos meteorológicos MeteoIA</h2>
     <p class="note">Ingrese con el número de usuario y la clave que le entregó MeteoIA.</p>
     <form id="f" autocomplete="on">
       <input id="u" name="username" placeholder="Número de usuario" autocomplete="username" inputmode="text" required>
@@ -36,7 +36,8 @@ $("f").onsubmit=async ev=>{
     const r=await fetch("api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({usuario:$("u").value.trim(),clave:$("c").value})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok){$("err").textContent=j.error||"No se pudo ingresar";return}
-    location.replace(j.rol==="editor"||j.rol==="admin"?"editor.html":"./");
+    const soloP=Array.isArray(j.lineas)&&!j.lineas.includes("riesgo");
+    location.replace(j.rol==="editor"||j.rol==="admin"?(soloP?"puertos-editor":"editor.html"):(soloP?"puertos":"./"));
   }catch(e){$("err").textContent="Sin conexión con el servidor"}
   finally{$("b").disabled=false;$("b").textContent="Ingresar"}
 };

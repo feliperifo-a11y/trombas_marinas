@@ -1,7 +1,4 @@
 
-.linea{display:flex;gap:2px;background:rgba(255,255,255,.1);border-radius:9px;padding:3px;margin-left:14px}
-.linea a{color:#cfe0f1;text-decoration:none;font-weight:700;font-size:13.5px;padding:6px 12px;border-radius:7px}
-.linea a.on{background:#fff;color:#0b2545}
 .dtabs button small{font-size:11px;color:var(--muted);font-weight:600}
 .pt{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 12px}
 .pt th,.pt td{border-top:1px solid var(--line2);padding:6px 6px;text-align:center}

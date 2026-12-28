@@ -20,7 +20,7 @@
 <body>
 <header class="hdr">
   <a class="brand" href="https://meteoia.cl" title="Ir a MeteoIA"><span class="mk"><img src="../assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
-  <span class="sep"></span><span class="brand2">Riesgo</span>
+  <span class="sep"></span><span class="brand2" id="brand2">Riesgo</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a class="on" href="./" aria-current="page">Centros comerciales</a><a href="puertos">Puertos</a></nav>
   <nav class="seg hidden" id="seg" aria-label="Vista"><a href="editor.html">Editor</a><a class="on" href="./" aria-current="page">Cliente</a></nav>
   <div class="reloj"><span class="h" id="hora">–</span><span id="emiTop">Acceso con clave</span></div>
   <div class="ubar hidden" id="ubar"></div>
@@ -203,6 +203,7 @@ tick();setInterval(tick,30000);
     const inf=Array.isArray(PORTAL.informes)?PORTAL.informes:["pdf","word","excel"];
     [["pdf","btnPdf"],["word","btnDocx"],["excel","btnXls"]].forEach(([k,id])=>{if(!inf.includes(k))$(id).classList.add("hidden")});
     if(PORTAL.wa===false)$("btnWa").classList.add("hidden");
+    if((PORTAL.lineas||[]).includes("puertos")){$("linea").classList.remove("hidden");$("brand2").classList.add("hidden")}
     iniciarObs();
     try{
       const lst=await api("emisiones");IDX=lst.slice().reverse();

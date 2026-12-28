@@ -22,8 +22,13 @@ export default {
       if (PUBLICOS.has(p) || p.startsWith("/assets/")) return env.ASSETS.fetch(req);
       const ses = await sesion(req, env);
       if (!ses) return Response.redirect(new URL("/login", url).toString(), 302);
-      if ((p === "/editor.html" || p === "/editor") && !["editor", "admin"].includes(ses.rol))
-        return Response.redirect(new URL("/", url).toString(), 302);
+      const lin = ses.lineas || ["riesgo"], esEd = ["editor", "admin"].includes(ses.rol);
+      const esPuertos = /^\/puertos(-editor)?(\.html)?$/.test(p) || p === "/puertos.js" || p === "/puertos.css";
+      const paginaRiesgo = ["/", "/index.html", "/editor", "/editor.html"].includes(p);
+      if (esPuertos && !lin.includes("puertos")) return Response.redirect(new URL("/", url).toString(), 302);
+      if (paginaRiesgo && !lin.includes("riesgo")) return Response.redirect(new URL(lin.includes("puertos") ? "/puertos" : "/login", url).toString(), 302);
+      if ((p === "/editor.html" || p === "/editor") && !esEd) return Response.redirect(new URL("/", url).toString(), 302);
+      if ((p === "/puertos-editor.html" || p === "/puertos-editor") && !esEd) return Response.redirect(new URL("/puertos", url).toString(), 302);
       const r = await env.ASSETS.fetch(req);
       const h = new Headers(r.headers); h.set("Cache-Control", "no-store");
       return new Response(r.body, { status: r.status, headers: h });
@@ -52,6 +57,9 @@ function ip(req) { return req.headers.get("CF-Connecting-IP") || "local"; }
 const INFORMES = ["pdf", "word", "excel"];
 const informesDe = u => Array.isArray(u && u.informes) ? u.informes.filter(x => INFORMES.includes(x)) : INFORMES.slice();
 const usuarioValido = u => /^[A-Za-z0-9._-]{2,32}$/.test(u || "");
+const LINEAS = ["riesgo", "puertos"];
+const lineasDe = u => Array.isArray(u && u.lineas) && u.lineas.filter(x => LINEAS.includes(x)).length ? u.lineas.filter(x => LINEAS.includes(x)) : ["riesgo"];
+const IDS_P = ["ant", "col", "pad", "tot", "sai"];
 
 async function sesion(req, env) {
   const t = cookieDe(req); if (!t) return null;
@@ -61,7 +69,8 @@ async function sesion(req, env) {
     if (!u || !u.activo) { await env.RIESGO.delete("sess:" + t); return null; }
     s.rol = u.rol; s.ciudades = u.ciudades || []; s.nombre = u.nombre || "";
     s.mapa = u.mapa !== false; s.wa = u.wa !== false; s.informes = informesDe(u);
-  }
+    s.lineas = lineasDe(u); s.puertos = Array.isArray(u.puertos) ? u.puertos : [];
+  } else { s.lineas = LINEAS.slice(); s.puertos = []; }
   s.token = t; return s;
 }
 async function registrar(env, ev) {
@@ -97,7 +106,12 @@ async function api(req, env, url) {
   if (!ses) return json({ error: "Sesión no válida o vencida" }, 401);
   const esEditor = ["editor", "admin"].includes(ses.rol), esAdmin = ses.rol === "admin";
 
-  if (p === "/api/sesion") return json({ usuario: ses.usuario, nombre: ses.nombre, rol: ses.rol, ciudades: ses.ciudades || [], mapa: ses.rol === "cliente" ? ses.mapa !== false : true, wa: ses.rol === "cliente" ? ses.wa !== false : true, informes: ses.rol === "cliente" ? informesDe(ses) : INFORMES.slice() });
+  if (p === "/api/sesion") return json({ usuario: ses.usuario, nombre: ses.nombre, rol: ses.rol, ciudades: ses.ciudades || [], mapa: ses.rol === "cliente" ? ses.mapa !== false : true, wa: ses.rol === "cliente" ? ses.wa !== false : true, informes: ses.rol === "cliente" ? informesDe(ses) : INFORMES.slice(), lineas: ses.lineas || ["riesgo"], puertos: ses.puertos || [] });
+
+  if (p.startsWith("/api/puertos/")) {
+    if (!(ses.lineas || []).includes("puertos")) return json({ error: "Su usuario no tiene acceso a la línea Puertos" }, 403);
+    return apiPuertos(req, env, url, ses, esEditor);
+  }
 
   if (p === "/api/clave" && m === "POST") {       // cambio de la propia clave
     if (esAdmin) return json({ error: "La clave del administrador se cambia en los secretos de Cloudflare" }, 400);
@@ -173,7 +187,7 @@ async function api(req, env, url) {
     const out = []; let cursor;
     do {
       const l = await env.RIESGO.list({ prefix: "user:", cursor });
-      for (const k of l.keys) { const u = await env.RIESGO.get(k.name, "json"); if (u) out.push({ usuario: u.usuario, nombre: u.nombre, rol: u.rol, ciudades: u.ciudades || [], mapa: u.mapa !== false, wa: u.wa !== false, informes: informesDe(u), activo: u.activo, creado: u.creado, ultimo: u.ultimo || null }); }
+      for (const k of l.keys) { const u = await env.RIESGO.get(k.name, "json"); if (u) out.push({ usuario: u.usuario, nombre: u.nombre, rol: u.rol, ciudades: u.ciudades || [], mapa: u.mapa !== false, wa: u.wa !== false, informes: informesDe(u), lineas: lineasDe(u), puertos: u.puertos || [], activo: u.activo, creado: u.creado, ultimo: u.ultimo || null }); }
       cursor = l.list_complete ? null : l.cursor;
     } while (cursor);
     out.sort((a, b) => a.usuario.localeCompare(b.usuario, "es", { numeric: true }));
@@ -189,7 +203,8 @@ async function api(req, env, url) {
     if (b.clave && b.clave.length < 6) return json({ error: "La clave debe tener al menos 6 caracteres" }, 400);
     const rol = ["cliente", "editor"].includes(b.rol) ? b.rol : "cliente";
     const u = Object.assign(prev || { usuario: b.usuario, creado: new Date().toISOString() },
-      { nombre: String(b.nombre || "").slice(0, 80), rol, ciudades: Array.isArray(b.ciudades) ? b.ciudades.slice(0, 100) : [], mapa: b.mapa !== false, wa: b.wa !== false, informes: informesDe(b), activo: b.activo !== false, modificado: new Date().toISOString() });
+      { nombre: String(b.nombre || "").slice(0, 80), rol, ciudades: Array.isArray(b.ciudades) ? b.ciudades.slice(0, 100) : [], mapa: b.mapa !== false, wa: b.wa !== false, informes: informesDe(b), activo: b.activo !== false, modificado: new Date().toISOString(),
+        lineas: lineasDe(b), puertos: Array.isArray(b.puertos) ? b.puertos.filter(x => IDS_P.includes(x)) : [] });
     if (b.clave) { u.salt = nuevaSal(); u.iter = ITER; u.hash = await hashClave(b.clave, u.salt); }
     await env.RIESGO.put(k, JSON.stringify(u));
     await registrar(env, { ev: prev ? "usuario_editado" : "usuario_creado", usuario: ses.usuario, sobre: b.usuario });
@@ -221,12 +236,12 @@ async function login(req, env) {
   if (env.ADMIN_USUARIO && env.ADMIN_CLAVE && usuario === env.ADMIN_USUARIO) {
     const s = "YWRtaW4tc2FsLWZpamE=";                          // comparación de hashes en tiempo constante
     ok = igual(await hashClave(clave, s, 1000), await hashClave(env.ADMIN_CLAVE, s, 1000));
-    perfil = { usuario, nombre: "Administrador", rol: "admin", ciudades: [] };
+    perfil = { usuario, nombre: "Administrador", rol: "admin", ciudades: [], lineas: LINEAS.slice(), puertos: [] };
   } else {
     const u = await env.RIESGO.get("user:" + usuario, "json");
     if (u && u.activo) {
       ok = igual(await hashClave(clave, u.salt, u.iter || ITER), u.hash);
-      perfil = { usuario, nombre: u.nombre || "", rol: u.rol, ciudades: u.ciudades || [], mapa: u.mapa !== false, wa: u.wa !== false, informes: informesDe(u) };
+      perfil = { usuario, nombre: u.nombre || "", rol: u.rol, ciudades: u.ciudades || [], mapa: u.mapa !== false, wa: u.wa !== false, informes: informesDe(u), lineas: lineasDe(u), puertos: u.puertos || [] };
       if (ok) { u.ultimo = new Date().toISOString(); await env.RIESGO.put("user:" + usuario, JSON.stringify(u)); }
     } else await hashClave(clave, "c2FsLWZhbHNh");           // mismo tiempo de respuesta si el usuario no existe
   }
@@ -449,4 +464,107 @@ async function condicionActual(env, forzar) {
   const d = { t: new Date().toISOString(), estado, sitios };
   await env.RIESGO.put(k, JSON.stringify(d), { expirationTtl: 86400 });
   return d;
+}
+
+/* ================= Línea Puertos (terminales mineros) ================= */
+const PUNTOS = { ant: [[-23.76, -70.55], [-23.75, -70.75]], col: [[-23.76, -70.55], [-23.75, -70.75]], pad: [[-27.05, -70.95]], tot: [[-26.85, -70.95]], sai: [[-33.58, -71.70]] };
+const UA_P = { "User-Agent": "puertos-meteoia/1.0" };
+/* ---------------- datos ---------------- */
+async function enCache(env, k, minutos, fn) {
+  const prev = await env.RIESGO.get(k, "json");
+  if (prev && Date.now() - prev.t < minutos * 60e3) return prev;
+  try { const d = { t: Date.now(), d: await fn() }; await env.RIESGO.put(k, JSON.stringify(d), { expirationTtl: 7 * 86400 }); return d; }
+  catch (e) { if (prev) return Object.assign(prev, { error: String(e.message || e) }); throw e; }
+}
+async function pedirOM(env, base, hourly, modelo, ola) {
+  const pts = IDS_P.map(id => ola ? (PUNTOS[id][1] || PUNTOS[id][0]) : PUNTOS[id][0]);
+  const q = new URLSearchParams({ latitude: pts.map(x => x[0]).join(","), longitude: pts.map(x => x[1]).join(","), hourly, past_days: 1, forecast_days: 11, timezone: "GMT", cell_selection: "sea" });
+  if (modelo) q.set("models", modelo);
+  if (base.includes("/forecast")) q.set("wind_speed_unit", "kn");
+  const r = await fetch(base + "?" + q, { headers: UA_P, signal: AbortSignal.timeout(25000) });
+  if (!r.ok) throw new Error("Open-Meteo respondió " + r.status);
+  const j = await r.json(); return Array.isArray(j) ? j : [j];
+}
+async function modeloP(env) {
+  const F = env.OM_FORECAST || "https://api.open-meteo.com/v1/forecast", M = env.OM_MARINE || "https://marine-api.open-meteo.com/v1/marine";
+  const [v, o, n] = await Promise.all([
+    pedirOM(env, F, "wind_speed_10m,wind_direction_10m,wind_gusts_10m", "ecmwf_ifs025"),
+    pedirOM(env, M, "wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction,wind_wave_height,wind_wave_direction", "ncep_gfswave025", true),
+    pedirOM(env, M, "sea_level_height_msl").catch(() => null)]);
+  const out = {};
+  IDS_P.forEach((id, k) => {
+    const hv = v[k].hourly, t = hv.time;
+    const col = (src, c) => { if (!src || !src[k]) return t.map(() => null); const h = src[k].hourly, m = new Map(h.time.map((x, i) => [x, h[c] ? h[c][i] : null])); return t.map(x => m.get(x) ?? null); };
+    out[id] = { t: t.map(x => Date.parse(x + "Z")), vel: hv.wind_speed_10m, dir: hv.wind_direction_10m, raf: hv.wind_gusts_10m,
+      hs: col(o, "wave_height"), tp: col(o, "wave_period"), dp: col(o, "wave_direction"),
+      h1: col(o, "swell_wave_height"), t1: col(o, "swell_wave_period"), d1: col(o, "swell_wave_direction"),
+      h2: col(o, "secondary_swell_wave_height"), t2: col(o, "secondary_swell_wave_period"), d2: col(o, "secondary_swell_wave_direction"),
+      hw: col(o, "wind_wave_height"), dw: col(o, "wind_wave_direction"), z: col(n, "sea_level_height_msl") };
+  });
+  return out;
+}
+async function sitport(env) {
+  const B = env.SITPORT_URL || "https://orion.directemar.cl/sitport/back/users/";
+  const pedir = async n => { const r = await fetch(B + n, { method: "POST", headers: UA_P, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("SITPORT respondió " + r.status); const d = (await r.json()).recordset; if (!Array.isArray(d)) throw new Error("SITPORT: formato"); return d; };
+  try { const [b, r] = await Promise.all([pedir("consultaBahias"), pedir("consultaRestricciones")]); if (!b.length) throw new Error("vacío"); return { bahias: b, restricciones: r, fuente: "SITPORT" }; }
+  catch (e) {
+    const r = await fetch((env.METEOIA_URL || "https://meteoia.cl") + "/data/restricciones.json", { headers: UA_P, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw e; const d = await r.json(); return { bahias: d.bahias || [], restricciones: d.restricciones || [], fuente: "copia de meteoia.cl", actualizado: d.actualizado };
+  }
+}
+async function meteoia(env, archivo) {
+  const r = await fetch((env.METEOIA_URL || "https://meteoia.cl") + "/data/" + archivo, { headers: UA_P, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error("meteoia.cl respondió " + r.status); return r.json();
+}
+function filtrarPuertos(obj, ses) {
+  if (!ses.ciudades || !ses.ciudades.length || !obj) return obj;
+  const ok = new Set(ses.ciudades); return Object.fromEntries(Object.entries(obj).filter(([k]) => ok.has(k)));
+}
+
+
+function filtrarP(obj, ses) {
+  const ok = ses.puertos && ses.puertos.length ? new Set(ses.puertos) : null;
+  return !ok || !obj ? obj : Object.fromEntries(Object.entries(obj).filter(([k]) => ok.has(k)));
+}
+async function apiPuertos(req, env, url, ses, esEditor) {
+  const p = url.pathname.slice("/api/puertos".length), m = req.method;
+  if (p === "/modelo" && m === "GET") {
+    if (!esEditor) return json({ error: "Solo el equipo editor" }, 403);
+    const d = await enCache(env, "cache:pmodelo", url.searchParams.get("forzar") === "1" ? 0 : 60, () => modeloP(env));
+    return json({ t: d.t, error: d.error || null, puertos: d.d });
+  }
+  if (p === "/oficial" && m === "GET") {
+    const [s, a] = await Promise.all([
+      enCache(env, "cache:psitport", 10, () => sitport(env)).catch(e => ({ t: 0, d: null, error: String(e.message || e) })),
+      enCache(env, "cache:pavisos", 10, () => meteoia(env, "avisos.json")).catch(e => ({ t: 0, d: null, error: String(e.message || e) }))]);
+    return json({ sitport: s.d ? Object.assign({ t: s.t, error: s.error || null }, s.d) : { t: 0, error: s.error }, avisos: a.d ? { t: a.t, actualizado: a.d.actualizado, avisos: a.d.avisos || [] } : { t: 0, error: a.error } });
+  }
+  if (p === "/wrf" && m === "GET") {
+    const d = await enCache(env, "cache:pwrf", 30, () => meteoia(env, "nubes_mia/minera/wrf_minera.json").catch(() => meteoia(env, "wrf_minera.json"))).catch(e => ({ t: 0, d: null, error: String(e.message || e) }));
+    return json(d.d ? { t: d.t, ciclo: d.d.ciclo, generado: d.d.generado, fuente: d.d.fuente, puertos: filtrarP(d.d.puertos, ses) } : { error: d.error || "sin datos" });
+  }
+  if (p === "/emisiones" && m === "GET") { const idx = (await env.RIESGO.get("pemis:indice", "json")) || []; return json(idx.slice().reverse()); }
+  if (p === "/emisiones/actual" && m === "GET") {
+    const id = await env.RIESGO.get("pemis:actual"); if (!id) return json({ error: "Todavía no hay pronósticos portuarios emitidos" }, 404);
+    const snap = await env.RIESGO.get("pemis:" + id, "json"); if (!snap) return json({ error: "Emisión no encontrada" }, 404);
+    snap.puertos = filtrarP(snap.puertos, ses); snap.notas = filtrarP(snap.notas || {}, ses); return json(snap);
+  }
+  if (p === "/emisiones" && m === "POST") {
+    if (!esEditor) return json({ error: "Solo el equipo editor puede emitir" }, 403);
+    const snap = await req.json();
+    if (!snap || !snap.puertos || !IDS_P.some(id => snap.puertos[id])) return json({ error: "Emisión incompleta" }, 400);
+    const now = new Date(), id = now.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const limpio = { id, emitido: now.toISOString(), por: ses.nombre || ses.usuario, porUsuario: ses.usuario, ciclo: String(snap.ciclo || "").slice(0, 20), datos: snap.datos || null,
+      puertos: Object.fromEntries(IDS_P.filter(k => snap.puertos[k]).map(k => [k, snap.puertos[k]])),
+      notas: Object.fromEntries(IDS_P.filter(k => snap.notas && snap.notas[k]).map(k => [k, String(snap.notas[k]).slice(0, 600)])), general: String(snap.general || "").slice(0, 1000) };
+    const txt = JSON.stringify(limpio); if (txt.length > 5e6) return json({ error: "Emisión demasiado grande" }, 413);
+    await env.RIESGO.put("pemis:" + id, txt);
+    const idx = (await env.RIESGO.get("pemis:indice", "json")) || [];
+    idx.push({ id, emitido: limpio.emitido, ciclo: limpio.ciclo, por: limpio.por });
+    await env.RIESGO.put("pemis:indice", JSON.stringify(idx.slice(-500)));
+    await env.RIESGO.put("pemis:actual", id);
+    await registrar(env, { ev: "emision_puertos", usuario: ses.usuario, id });
+    return json({ ok: true, id });
+  }
+  return json({ error: "No encontrado" }, 404);
 }

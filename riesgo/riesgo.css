@@ -359,3 +359,8 @@ table.grid input.w{width:170px}table.grid input.ww{width:170px}
 .wsel-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 10px;max-height:150px;overflow:auto;margin-top:6px;font-size:13px}
 .wsel-l label{display:flex;align-items:center;gap:5px;cursor:pointer;padding:2px 0}
 .wsel-l small{color:var(--muted)}
+
+/* selector de línea (centros comerciales / puertos) */
+.linea{display:flex;gap:2px;background:rgba(255,255,255,.1);border-radius:9px;padding:3px;margin-left:14px}
+.linea a{color:#cfe0f1;text-decoration:none;font-weight:700;font-size:13.5px;padding:6px 12px;border-radius:7px}
+.linea a.on{background:#fff;color:#0b2545}

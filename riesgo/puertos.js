@@ -226,8 +226,8 @@ async function pdf(){if(!window.jspdf){toast("No se pudo cargar el generador de 
   doc.save(`Pronostico_portuario_${DIAS[0]}.pdf`)}
 
 /* ===== Carga ===== */
-async function cargarOficial(){try{OFI=await api("oficial")}catch(e){OFI={sitport:{error:e.message},avisos:{error:e.message}}}if(D)render()}
-async function cargarWrf(){try{WRF=await api("wrf");if(WRF.error)WRF=null}catch(e){WRF=null}if(D)render()}
+async function cargarOficial(){try{OFI=await api("puertos/oficial")}catch(e){OFI={sitport:{error:e.message},avisos:{error:e.message}}}if(D)render()}
+async function cargarWrf(){try{WRF=await api("puertos/wrf");if(WRF.error)WRF=null}catch(e){WRF=null}if(D)render()}
 function reloj(){$("hora").textContent=new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"UTC"}).format(new Date())+" UTC · "+horaCL(Date.now())+" Chile"}
 async function salir(){try{await api("logout",{method:"POST"})}catch(e){}location.replace("login")}
 async function iniciarComun(){
@@ -236,6 +236,7 @@ async function iniciarComun(){
   $("ubar").innerHTML=`<span>${esc(SES.usuario)} · ${SES.rol==="admin"?"Administrador":SES.rol==="editor"?"Editor":esc(SES.nombre||"Cliente")}</span><button id="bSalir">Cerrar sesión</button>`;
   $("bSalir").onclick=salir;
   if(SES.rol!=="cliente")$("seg").classList.remove("hidden");
+  if((SES.lineas||[]).includes("riesgo"))$("linea").classList.remove("hidden");
   if($("btnWa")){if(SES.wa===false)$("btnWa").classList.add("hidden");$("btnWa").onclick=()=>{if(!D||!DIAS.length)return toast("No hay pronóstico cargado");compartirWA()}}
   if($("btnPdf")){if(!(SES.informes||[]).includes("pdf"))$("btnPdf").classList.add("hidden");$("btnPdf").onclick=()=>{if(!D||!DIAS.length)return toast("No hay pronóstico cargado");pdf()}}
   cargarOficial();setInterval(cargarOficial,10*60e3);cargarWrf();
