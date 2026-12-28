@@ -20,7 +20,7 @@
 <body>
 <header class="hdr">
   <a class="brand" href="https://meteoia.cl" title="Ir a MeteoIA"><span class="mk"><img src="../assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
-  <span class="sep"></span><span class="brand2">Riesgo</span>
+  <span class="sep"></span><span class="brand2" id="brand2">Riesgo</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a class="on" href="editor.html" aria-current="page">Centros comerciales</a><a href="puertos-editor">Puertos</a></nav>
   <nav class="seg" id="seg" aria-label="Vista"><a class="on" href="editor.html" aria-current="page">Editor</a><a href="./">Cliente</a></nav>
   <div class="reloj"><span class="h" id="hora">–</span>Open-Meteo: ECMWF, GFS e ICON</div>
   <div class="ubar hidden" id="ubar"></div>
@@ -179,6 +179,8 @@
         <label>Clave<span style="display:flex;gap:6px"><input id="uC" type="text" autocomplete="off" placeholder="mínimo 6 caracteres" style="flex:1"><button class="mini" id="uGen" type="button">Generar</button></span></label>
       </div>
       <p class="note" style="margin-top:10px"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="uA" checked> Activo</label></p>
+      <h4 style="margin:12px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Líneas de pronóstico</h4>
+      <div class="chips"><label class="chip"><input type="checkbox" id="uLinR" checked> Centros comerciales</label><label class="chip"><input type="checkbox" id="uLinP"> Puertos</label></div>
       <h4 style="margin:12px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Qué puede ver y descargar <span style="text-transform:none;font-weight:400">(perfil cliente)</span></h4>
       <div class="chips" id="uPerm">
         <label class="chip"><input type="checkbox" id="uMapa" checked> Mapa</label>
@@ -189,6 +191,8 @@
       </div>
       <h4 style="margin:10px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Ciudades que puede ver <span style="text-transform:none;font-weight:400">(ninguna marcada = todas)</span></h4>
       <div class="chips" id="uCities"></div>
+      <div id="uPtsBox"><h4 style="margin:10px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Terminales que puede ver <span style="text-transform:none;font-weight:400">(línea Puertos; ninguno marcado = todos)</span></h4>
+      <div class="chips" id="uPts"></div></div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="pri" id="uSave">Guardar usuario</button><button id="uClear">Nuevo usuario / limpiar</button></div>
       <div class="note" id="uMsg" style="margin-top:8px"></div>
     </div>
@@ -595,6 +599,11 @@ function uCities(){
   $("uCities").innerHTML=SITES_DEFAULT.map(s=>`<span class="chip${U_SEL.has(s.id)?" on":""}" data-s="${s.id}">${esc(s.nombre)}</span>`).join("");
   $("uCities").querySelectorAll(".chip").forEach(el=>el.onclick=()=>{const id=el.dataset.s;U_SEL.has(id)?U_SEL.delete(id):U_SEL.add(id);uCities()});
 }
+const TERMINALES=[["ant","Antofagasta"],["col","Coloso"],["pad","Punta Padrones"],["tot","Totoralillo"],["sai","San Antonio"]];
+let U_PTS=new Set();
+function uPts(){$("uPts").innerHTML=TERMINALES.map(([id,n])=>`<span class="chip${U_PTS.has(id)?" on":""}" data-p="${id}">${n}</span>`).join("");
+  $("uPts").querySelectorAll(".chip").forEach(el=>el.onclick=()=>{const id=el.dataset.p;U_PTS.has(id)?U_PTS.delete(id):U_PTS.add(id);uPts()});
+  $("uPtsBox").style.display=$("uLinP").checked?"":"none"}
 function uFill(u){
   $("uU").value=u?u.usuario:"";$("uU").disabled=!!u;$("uN").value=u?u.nombre||"":"";$("uR").value=u?u.rol:"cliente";
   $("uC").value="";$("uC").placeholder=u?"dejar en blanco para mantener la clave":"mínimo 6 caracteres";$("uA").checked=u?u.activo!==false:true;
@@ -602,6 +611,8 @@ function uFill(u){
   const inf=u&&Array.isArray(u.informes)?u.informes:["pdf","word","excel"];
   document.querySelectorAll("#uPerm [data-inf]").forEach(c=>c.checked=inf.includes(c.dataset.inf));
   U_SEL=new Set(u?u.ciudades||[]:[]);uCities();$("uMsg").textContent="";
+  const lin=u&&Array.isArray(u.lineas)?u.lineas:["riesgo"];$("uLinR").checked=lin.includes("riesgo");$("uLinP").checked=lin.includes("puertos");
+  U_PTS=new Set(u?u.puertos||[]:[]);uPts();
   $("uFormTit").textContent=u?`Editar usuario ${u.usuario}`:"Nuevo usuario";
 }
 const nomCiudad=id=>{const s=SITES_DEFAULT.find(x=>x.id===id);return s?s.nombre:id};
@@ -616,7 +627,7 @@ async function renderUsers(){
       USERS.map(u=>`<div class="ucard${u.activo?"":" off"}">
         <div class="uh"><span class="un">${esc(u.usuario)}</span><span class="pill ${u.activo?"on":"off"}">${u.activo?"Activo":"Inactivo"}</span><span class="ur ${u.rol}">${u.rol==="editor"?"Editor":"Cliente"}</span></div>
         <div class="unom">${esc(u.nombre||"(sin nombre)")}</div>
-        <div class="uci">${u.ciudades&&u.ciudades.length?u.ciudades.map(id=>`<span class="chip">${esc(nomCiudad(id))}</span>`).join(""):'<span class="chip">Todas las ciudades</span>'}</div>
+        <div class="uci">${(u.lineas||["riesgo"]).includes("riesgo")?(u.ciudades&&u.ciudades.length?u.ciudades.map(id=>`<span class="chip">${esc(nomCiudad(id))}</span>`).join(""):'<span class="chip">Todas las ciudades</span>'):""}${(u.lineas||[]).includes("puertos")?`<span class="chip">Puertos: ${u.puertos&&u.puertos.length?u.puertos.map(id=>(TERMINALES.find(t=>t[0]===id)||[id,id])[1]).join(", "):"todos los terminales"}</span>`:""}</div>
         ${u.rol==="cliente"?`<div class="uperm">${[["Mapa",u.mapa!==false],["PDF",(u.informes||[]).includes("pdf")],["Word",(u.informes||[]).includes("word")],["Excel",(u.informes||[]).includes("excel")],["WhatsApp",u.wa!==false]].map(([t,ok])=>`<span class="${ok?"si":"no"}">${ok?"✓":"✗"} ${t}</span>`).join("")}</div>`:""}
         <div class="uult">Último ingreso: ${fch(u.ultimo)}</div>
         <div class="ubtn"><button class="pri" data-ed="${esc(u.usuario)}">Editar</button><button data-tog="${esc(u.usuario)}">${u.activo?"Desactivar":"Activar"}</button><button class="del" data-del="${esc(u.usuario)}">Eliminar</button></div>
@@ -624,7 +635,7 @@ async function renderUsers(){
       :"Todavía no hay usuarios. Cree el primero en el formulario.";
     $("uList").querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{uFill(USERS.find(x=>x.usuario===b.dataset.ed));$("uForm").scrollIntoView({behavior:"smooth"})});
     $("uList").querySelectorAll("[data-tog]").forEach(b=>b.onclick=async()=>{const u=USERS.find(x=>x.usuario===b.dataset.tog);
-      try{await api("usuarios",{method:"POST",body:{usuario:u.usuario,nombre:u.nombre,rol:u.rol,ciudades:u.ciudades,mapa:u.mapa,wa:u.wa,informes:u.informes,activo:!u.activo}});toast(u.activo?"Usuario desactivado":"Usuario activado");renderUsers()}catch(e){toast(e.message)}});
+      try{await api("usuarios",{method:"POST",body:{usuario:u.usuario,nombre:u.nombre,rol:u.rol,ciudades:u.ciudades,mapa:u.mapa,wa:u.wa,informes:u.informes,lineas:u.lineas,puertos:u.puertos,activo:!u.activo}});toast(u.activo?"Usuario desactivado":"Usuario activado");renderUsers()}catch(e){toast(e.message)}});
     $("uList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>confirmar(`¿Eliminar el usuario ${b.dataset.del}? Perderá el acceso de inmediato.`,async()=>{
       try{await api("usuarios/"+encodeURIComponent(b.dataset.del),{method:"DELETE"});toast("Usuario eliminado");renderUsers()}catch(e){toast(e.message)}}));
     const log=await api("accesos");
@@ -639,7 +650,9 @@ function confirmar(msg,ok){
 }
 async function saveUser(){
   const b={usuario:$("uU").value.trim(),nombre:$("uN").value.trim(),rol:$("uR").value,activo:$("uA").checked,ciudades:[...U_SEL],
-    mapa:$("uMapa").checked,wa:$("uWa").checked,informes:[...document.querySelectorAll("#uPerm [data-inf]:checked")].map(c=>c.dataset.inf)};
+    mapa:$("uMapa").checked,wa:$("uWa").checked,informes:[...document.querySelectorAll("#uPerm [data-inf]:checked")].map(c=>c.dataset.inf),
+    lineas:[$("uLinR").checked&&"riesgo",$("uLinP").checked&&"puertos"].filter(Boolean),puertos:[...U_PTS]};
+  if(!b.lineas.length){$("uMsg").innerHTML='<b style="color:#ff8a7a">Marque al menos una línea de pronóstico.</b>';return}
   if($("uC").value)b.clave=$("uC").value;
   try{await api("usuarios",{method:"POST",body:b});
     $("uMsg").innerHTML=`<b style="color:#3ccf7f">Usuario ${esc(b.usuario)} guardado.</b>`+(b.clave?` Entréguele su número de usuario y la clave <b>${esc(b.clave)}</b>; esta clave no se vuelve a mostrar.`:"");
@@ -746,7 +759,8 @@ async function init(){
     $("ubar").classList.remove("hidden");barraUsuario($("ubar"),"");
     $("pubPortal").classList.remove("hidden");$("pubGit").classList.add("hidden");
     document.querySelector('#tabs [data-t="ver"]').classList.remove("hidden");
-    $("vLoad").onclick=cargarVer;$("vCiudad").onchange=renderVerDet;$("eLoad").onclick=()=>cargarEstaciones(PORTAL.rol==="admin");iniciarObs();
+    $("vLoad").onclick=cargarVer;$("vCiudad").onchange=renderVerDet;$("uLinP")&&($("uLinP").onchange=uPts);$("eLoad").onclick=()=>cargarEstaciones(PORTAL.rol==="admin");iniciarObs();
+    if((PORTAL.lineas||[]).includes("puertos")){$("linea").classList.remove("hidden");$("brand2").classList.add("hidden")}
     if(PORTAL.rol==="admin"){$("vObs").classList.remove("hidden");$("vObs").onclick=async()=>{
       $("vMsg").textContent="Descargando observaciones…";
       try{const r=await api("verificacion/actualizar",{method:"POST"});$("vMsg").textContent=`${r.metar} reportes METAR procesados (${r.fechas} días).`;cargarVer()}catch(e){$("vMsg").textContent="Error: "+e.message}}}

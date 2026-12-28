@@ -19,8 +19,8 @@
 <body data-modo="cliente">
 <header class="hdr">
   <a class="brand" href="https://meteoia.cl"><span class="mk"><img src="assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
-  <span class="sep"></span><span class="brand2">Puertos</span>
-  <nav class="seg hidden" id="seg" aria-label="Vista"><a  href="editor">Editor</a><a class="on" aria-current="page" href="./">Cliente</a></nav>
+  <span class="sep"></span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a href="./">Centros comerciales</a><a class="on" href="puertos" aria-current="page">Puertos</a></nav>
+  <nav class="seg hidden" id="seg" aria-label="Vista"><a  href="puertos-editor">Editor</a><a class="on" aria-current="page" href="puertos">Cliente</a></nav>
   <div class="reloj"><span class="h" id="hora">–</span><span id="fuenteTop">Viento ECMWF · Olas GFS-Wave · WRF 3 km</span></div>
   <div class="ubar" id="ubar"></div>
 </header>
@@ -55,7 +55,7 @@
 <script>
 "use strict";
 (async()=>{await iniciarComun();
-  try{EMI=await api("emisiones/actual");RAW=EMI.puertos;NOTAS=EMI.notas||{};procesar();
+  try{EMI=await api("puertos/emisiones/actual");RAW=EMI.puertos;NOTAS=EMI.notas||{};procesar();
     $("eyebrow").textContent="Emisión vigente · "+fechaHoraCL(Date.parse(EMI.emitido))+" (Chile)";
     $("emi").innerHTML=`Emitido por ${esc(EMI.por)}${EMI.ciclo?` · WRF ciclo ${esc(String(EMI.ciclo).replace(/^(\d{4})(\d\d)(\d\d)(\d\d)$/,"$3-$2 $4 UTC"))}`:""}. Las restricciones SITPORT y los avisos oficiales se actualizan en vivo.`;
     if(EMI.general){$("general").textContent=EMI.general;$("general").classList.remove("hidden")}
