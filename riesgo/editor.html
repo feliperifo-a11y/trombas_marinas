@@ -20,7 +20,7 @@
 <body>
 <header class="hdr">
   <a class="brand" href="https://meteoia.cl" title="Ir a MeteoIA"><span class="mk"><img src="../assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
-  <span class="sep"></span><span class="brand2">ApoyoMet</span>
+  <span class="sep"></span><span class="brand2">Riesgo</span>
   <nav class="seg" id="seg" aria-label="Vista"><a class="on" href="editor.html" aria-current="page">Editor</a><a href="./">Cliente</a></nav>
   <div class="reloj"><span class="h" id="hora">–</span>Open-Meteo: ECMWF, GFS e ICON</div>
   <div class="ubar hidden" id="ubar"></div>
@@ -230,7 +230,7 @@
 
   </div>
 </main>
-<footer class="pie"><div class="firmaPie"><img src="apoyomet.png" alt="ApoyoMet"><span>Pronóstico elaborado por <b>ApoyoMet</b> – Asesorías Marítimas y Portuarias</span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Observaciones: METAR (aviationweather.gov, NOAA) y Dirección Meteorológica de Chile.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+<footer class="pie"><div class="firmaPie"><img src="../assets/logo-meteoia.png" alt="MeteoIA" style="height:34px;width:auto"><span>Pronóstico elaborado por <b>MeteoIA</b></span></div><p>Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Observaciones: METAR (aviationweather.gov, NOAA) y Dirección Meteorológica de Chile.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
 <div id="modalHost"></div>
 
 <script src="riesgo.js"></script>
@@ -257,7 +257,7 @@ function restore(){const j=lsGet(LS);if(!j)return;
       const d=SITES_DEFAULT.find(y=>y.id===x.id);
       if(d&&d.u&&!x.uRev){x.u=Object.assign({},clone(d.u),x.u||{})}
       x.uRev=1;
-      // nombres según la planilla original de ApoyoMet
+      // nombres según la planilla original del cliente
       if(d&&!x.nRev){x.nombre=d.nombre;x.ref=d.ref}
       x.nRev=1;
     });
