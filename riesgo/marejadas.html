@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Marejadas · Perspectiva a 10 días</title>
+<meta name="theme-color" content="#0b2545">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="stylesheet" href="assets/leaflet.css">
+<link rel="stylesheet" href="assets/sitio.css">
+<link rel="stylesheet" href="riesgo.css">
+<link rel="stylesheet" href="puertos.css">
+<link rel="stylesheet" href="marejadas.css">
+<script src="assets/leaflet.js"></script>
+<style>
+.marWrap{--panel:#fff;--no:#b3261e;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+#mmap{height:78vh;min-height:460px;border-radius:14px;overflow:hidden;box-shadow:var(--sh);position:sticky;top:12px;background:#0b2545}
+#mapWrap .mar-card{position:static!important;max-height:none!important;overflow:visible!important;box-shadow:var(--sh)!important;border-radius:14px;background:#fff;padding:14px 16px}
+#mapWrap .mar-card .mar-min,#mapWrap .mar-card .mar-cerrar{display:none}
+.mar-c{height:46px}
+@media (max-width:1050px){.marWrap{grid-template-columns:1fr}#mmap{position:relative;height:52vh;min-height:320px}#mapWrap .mar-card{top:auto!important;left:auto!important;right:auto!important}}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <a class="brand" href="https://meteoia.cl"><span class="mk"><img src="assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
+  <span class="sep"></span><span class="brand2" id="brand2">Marejadas</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" href="#">Centros comerciales</a><a data-l="puertos" href="#">Puertos</a><a data-l="marejadas" class="on" aria-current="page" href="#">Marejadas a 10 días</a></nav>
+  <div class="reloj"><span class="h" id="hora">–</span><span>NOAA GFS-Wave · O.P.I. N° 1107</span></div>
+  <div class="ubar" id="ubar"></div>
+</header>
+<main class="pg">
+  <div class="ttl"><div><div class="eyebrow">Alerta preventiva · Estimación automática</div><h1>Marejadas: perspectiva a 10 días</h1>
+    <div class="emi">Costa continental del Golfo de Penas a Arica (hasta 24 mn), Juan Fernández y Rapa Nui, con los criterios de la O.P.I. N° 1107 sobre el modelo GFS-Wave. No constituye aviso oficial.</div></div></div>
+  <div class="marWrap" id="mapWrap"><div id="mmap" role="application" aria-label="Mapa de zonas costeras"></div></div>
+</main>
+<footer class="pie"><div class="firmaPie"><img src="assets/logo-meteoia.png" alt="MeteoIA" style="height:34px;width:auto"><span>Perspectiva de marejadas elaborada por <b>MeteoIA</b></span></div><p>Modelo NOAA GFS-Wave (WAVEWATCH III) 0,25°. Criterios: O.P.I. N° 1107. Estimación automática: prevalecen los avisos de la Autoridad Marítima.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+<script src="marejadas.js"></script>
+<script>
+"use strict";
+const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const map=L.map("mmap",{zoomControl:false}).fitBounds([[-48,-80],[-18,-68]]);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Imagen © Esri",maxZoom:12}).addTo(map);
+L.control.zoom({position:"topright"}).addTo(map);
+const panel=crearAlertaMarejadas(L,map,{escH});
+panel.abrir();
+setInterval(()=>panel.abrir(),20*60e3);
+function reloj(){document.getElementById("hora").textContent=new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"UTC"}).format(new Date())+" UTC"}
+reloj();setInterval(reloj,30000);
+(async()=>{try{const r=await fetch("api/sesion",{cache:"no-store"});if(r.status===401)return location.replace("login");const s=await r.json();
+  document.getElementById("ubar").innerHTML=`<span>${escH(s.usuario)} · ${s.rol==="admin"?"Administrador":s.rol==="editor"?"Editor":escH(s.nombre||"Cliente")}</span><button id="bSalir">Cerrar sesión</button>`;
+  document.getElementById("bSalir").onclick=async()=>{try{await fetch("api/logout",{method:"POST"})}catch(e){}location.replace("login")};}catch(e){}})();
+</script>
+<script src="lineas.js"></script>
+</body>
+</html>

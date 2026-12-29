@@ -19,7 +19,7 @@
 <body data-modo="cliente">
 <header class="hdr">
   <a class="brand" href="https://meteoia.cl"><span class="mk"><img src="assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
-  <span class="sep"></span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a href="./">Centros comerciales</a><a class="on" href="puertos" aria-current="page">Puertos</a></nav>
+  <span class="sep"></span><span class="brand2" id="brand2">Puertos</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" href="#">Centros comerciales</a><a data-l="puertos" class="on" aria-current="page" href="#">Puertos</a><a data-l="marejadas" href="#">Marejadas a 10 días</a></nav>
   <nav class="seg hidden" id="seg" aria-label="Vista"><a  href="puertos-editor">Editor</a><a class="on" aria-current="page" href="puertos">Cliente</a></nav>
   <div class="reloj"><span class="h" id="hora">–</span><span id="fuenteTop">Viento ECMWF · Olas GFS-Wave · WRF 3 km</span></div>
   <div class="ubar" id="ubar"></div>
@@ -62,5 +62,6 @@
     render()}
   catch(e){$("vacioTxt").textContent=e.message;render()}})();
 </script>
+<script src="lineas.js"></script>
 </body>
 </html>
