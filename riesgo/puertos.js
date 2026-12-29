@@ -77,15 +77,15 @@ function procesar(){
       x.rg=riesgo(p.id,x.v,x.h,x.tp);
       estado(p,x);D[p.id][k]=x}}
   DIAS=DIAS.sort().slice(0,DIAS_N);
-  DIAS.forEach((d,n)=>visibles().forEach(p=>[0,1,2,3].forEach(b=>{const x=tramo(p.id,d,b);if(x){x.nv=nivelR(x.rg,n);if(x.nv!=="B"&&x.s<1){x.s=1;x.mot.push(`riesgo de restricción ${NIVEL[x.nv].toLowerCase()}`)}}})));
+  DIAS.forEach((d,n)=>visibles().forEach(p=>[0,1,2,3].forEach(b=>{const x=tramo(p.id,d,b);if(x){x.nv=nivelR(x.rg,n);if(x.nv==="A"){if(x.s<2)x.mot.unshift("riesgo de restricción alto");x.s=2}else if(x.nv==="M"&&x.s<1){x.s=1;x.mot.push("riesgo de restricción medio")}}})));
   if(!DIAS.includes(DIA))DIA=DIAS[0];
   if(!SEL||!visibles().some(p=>p.id===SEL))SEL=(visibles()[0]||{}).id;
 }
 function estado(p,x){let s=0;const mot=[];
   if(x.v>=p.cierre){s=2;mot.push(`viento ${rosa(x.d)} ${x.v} kt (cierre ${p.cierre} kt)`)}
   else if(x.v>=p.man){s=1;mot.push(`viento ${rosa(x.d)} ${x.v} kt (maniobras ${p.man} kt)`)}
-  if(x.h!=null){if(+x.h.toFixed(1)>=p.ola){s=2;mot.unshift(`ola ${nf(x.h,1)} m (límite ${nf(p.ola,1)} m)`)}
-    else if(x.h>=p.ola*.85){s=Math.max(s,1);mot.push(`ola ${nf(x.h,1)} m, cerca del límite de ${nf(p.ola,1)} m`)}}
+  // La ola del modelo es mar afuera y el límite de la Capitanía vale en el muelle: no se comparan directamente.
+  // El oleaje entra por las categorías de marejadas (O.P.I. N° 1107) y por el riesgo de restricción, como en meteoia.cl/minera.html.
   const ofi=x.c.filter(c=>c!=="L");
   if(ofi.includes("T")||ofi.includes("MA")){if(s<2)mot.push(CAT[ofi[0]][1].toLowerCase());s=2}
   else if(ofi.length&&s<1){s=1;mot.push(CAT[ofi[0]][1].toLowerCase()+" (modelo)")}
@@ -147,7 +147,7 @@ function ficha(){const p=PUERTOS.find(x=>x.id===SEL);if(!p){$("ficha").innerHTML
    <table class="pt"><thead><tr><th></th>${TR.map(t=>`<th>${t} h</th>`).join("")}</tr></thead><tbody>
     ${fila("Viento, kt",x=>[`${rosa(x.d)} ${x.v}`,x.v>=p.cierre?' class="x"':x.v>=p.man?' class="a"':""])}
     ${fila("Ráfaga, kt",x=>[x.r??"–",""])}
-    ${fila("Ola, m",x=>[nf(x.h,1),x.h!=null&&+x.h.toFixed(1)>=p.ola?' class="x"':x.h>=p.ola*.85?' class="a"':""])}
+    ${fila("Ola mar afuera, m",x=>[nf(x.h,1),""])}
     ${fila("Período, s",x=>[x.tp==null?"–":`${x.tp} ${rosa(x.dp)}`,""])}
     ${fila("Marea, m",x=>[x.z?`${nf(x.z[0],1)} / ${nf(x.z[1],1)}`:"–",""])}
     ${fila("Aviso (modelo)",x=>[x.c.length?x.c.map(c=>`<b class="pill p${c==="M"?"M":c}" title="${CAT[c][1]}">${c}</b>`).join(""):"–",""])}
@@ -160,8 +160,8 @@ function ficha(){const p=PUERTOS.find(x=>x.id===SEL);if(!p){$("ficha").innerHTML
     <div class="note" style="margin-top:4px">* Desde el sexto día, solo tendencia.</div></div>
    ${wrfBloque(p)}
    <div class="norma"><b>Límites de la Capitanía de Puerto</b> · ${esc(p.res)}<ul>${p.norma.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-    <div class="lims"><span>Cierre por viento: <b>${p.cierre} kt</b></span><span>Maniobras: <b>${p.man} kt</b></span><span>Ola: <b>${nf(p.ola,1)} m</b>${p.tmax?` (período hasta ${p.tmax} s)`:""}</span></div>
-    <div class="note" style="margin-top:6px">Los límites valen en el muelle; el modelo es mar afuera, por lo que el estado es una estimación.</div></div>`;
+    <div class="lims"><span>Cierre por viento: <b>${p.cierre} kt</b></span><span>Maniobras: <b>${p.man} kt</b></span><span>Ola en el muelle: <b>${nf(p.ola,1)} m</b>${p.tmax?` (período hasta ${p.tmax} s)`:""}</span></div>
+    <div class="note" style="margin-top:6px">El viento se compara con los límites de la Capitanía. La ola del modelo es mar afuera y no se compara con el límite del muelle; el oleaje se evalúa con las categorías de marejadas y el riesgo de restricción, calibrado con los cierres de SITPORT.</div></div>`;
   $("ficha").querySelectorAll(".vb i").forEach(i=>i.onclick=()=>{DIA=i.dataset.d;render()});
   if($("nota"))$("nota").oninput=e=>{NOTAS[p.id]=e.target.value};
 }
