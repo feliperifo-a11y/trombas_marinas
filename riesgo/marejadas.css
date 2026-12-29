@@ -1,0 +1,103 @@
+/* Alerta preventiva de marejadas a 10 días (página Desarrollo) */
+.btnMar{background:#0b7a8a!important;color:#fff!important;box-shadow:0 0 0 2px rgba(94,214,230,.4)!important}
+.mar-card[hidden]{display:none}
+#mapWrap .mar-card{position:absolute;top:62px;left:10px;right:10px;bottom:auto;max-height:calc(100% - 72px);width:auto;z-index:1001;overflow-y:auto;margin:0;box-sizing:border-box;background:var(--panel);color:var(--ink);box-shadow:0 4px 18px #0005;padding:12px 14px}
+#mapWrap .mar-card.mar-minimizada{bottom:auto;overflow:hidden}#mapWrap .mar-card.mar-minimizada>:not(.mar-cab){display:none}
+#mapWrap.mar-abierto .uv-panel{right:calc(min(560px,52%) + 20px)}
+.mar-cab{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}.mar-cab h2{margin:0;font-size:17px}
+.mar-etq{font-size:11px;background:#e0f4f6;color:#0b5560;border:1px solid #8fd3dc;border-radius:10px;padding:2px 8px}
+.mar-min,.mar-cerrar{border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer;min-width:32px;min-height:30px;color:var(--ink)}.mar-min{margin-left:auto}
+.mar-sub{font-size:12px;color:var(--muted);margin:8px 0}.mar-viejo{color:var(--no)}
+.mar-tabla-wrap{overflow-x:auto;margin:0 -2px}
+.mar-tabla{border-collapse:separate;border-spacing:2px;width:100%;font-size:11.5px;table-layout:fixed}
+.mar-tabla tbody tr>th.mar-z,.mar-tabla thead tr:last-child th.mar-z{width:30px}.mar-tabla thead tr:last-child th{line-height:1.15;font-size:10.5px}
+.mar-tabla th{font-weight:600;color:var(--muted);text-align:center;white-space:nowrap;padding:2px 1px;text-transform:none;letter-spacing:0;background:none;border:0}
+.mar-tabla thead tr:first-child th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--line)}
+.mar-tabla th.mar-g0{border-bottom-color:#8a939e}.mar-tabla th.mar-g1{border-bottom-color:#f2a900;color:var(--ink)}.mar-tabla th.mar-g2{border-bottom-color:#5fb0ff}
+.mar-tabla th.mar-z{text-align:left;width:30px;color:var(--ink);font-weight:700}
+.mar-zonas{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.5}.mar-zonas b{color:var(--ink)}
+#mapWrap .mar-card h2{text-transform:none;letter-spacing:0}
+.mar-sic{display:block;font-size:11px;line-height:1;color:#7a5cc8}
+.mar-tabla td{padding:0;border:0;background:none}
+.mar-tabla tr:hover td,.mar-tabla tr:hover th{background:none}
+.mar-c{width:100%;min-width:0;height:42px;box-sizing:border-box;border:1px solid var(--line);border-radius:5px;background:var(--chip);color:var(--ink);font:700 11px/1 system-ui,sans-serif;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.mar-c small{font-size:8.5px;font-weight:500;opacity:.85}
+.mar-c.m1,.mar-ley i.m1{background:#f2a900;border-color:#c98c00;color:#1b1200}
+.mar-c.m2,.mar-ley i.m2{background:#c62828;border-color:#8e1b1b;color:#fff}
+.mar-c.mav,.mar-ley i.mav{box-shadow:inset 0 0 0 2px #1f6fb2}
+.mar-c.sel{outline:2px solid var(--ink);outline-offset:1px}
+.mar-ley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--muted);margin:8px 0}
+.mar-ley i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-2px;margin-right:4px;background:var(--chip)}
+.mar-det{border-top:1px solid var(--line);padding-top:8px;font-size:12.5px}.mar-det h3{margin:0 0 4px;font-size:14px}
+.mar-det dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0}.mar-det dt{color:var(--muted)}.mar-det dd{margin:0}
+.mar-cat{display:inline-block;margin:2px 0 4px;padding:2px 8px;border-radius:4px;font-weight:700;background:var(--chip)}
+.mar-cat.m1{background:#f2a900;color:#1b1200}.mar-cat.m2{background:#c62828;color:#fff}
+.mar-ayuda,.mar-nota{color:var(--muted);font-size:12px;margin:4px 0}.mar-nota-av{color:#1f6fb2}
+.mar-crit{font-size:12px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}.mar-crit summary{cursor:pointer;font-weight:600}
+.mar-crit ul{margin:2px 0 6px;padding-left:18px}.mar-crit p{margin:6px 0 2px}
+@media (max-width:1050px){#mapWrap .mar-card{top:8px;left:8px;right:8px;bottom:auto;max-height:calc(100% - 16px);width:auto}#mapWrap .mar-card.mar-minimizada{top:auto;bottom:8px}#mapWrap.mar-abierto .uv-panel{right:10px;bottom:calc(62% + 16px)}}
+@media (max-width:600px){.mar-c{height:44px}.mar-tabla{font-size:10.5px;min-width:660px;table-layout:auto}.mar-tabla thead tr:first-child th{font-size:9px;letter-spacing:0}}
+/* Rango del día dentro de cada celda (oleaje en m o viento en kt) */
+.mar-c{height:36px}.mar-c b{font-size:11px;line-height:1}
+.mar-c small.mar-rg{font-size:9.5px;font-weight:600;opacity:1;line-height:1.05;letter-spacing:-.2px;white-space:nowrap;color:inherit}
+.mar-c.m0 small.mar-rg,.mar-c.v0 small.mar-rg{color:var(--muted)}
+.mar-oficial{margin:8px 0 10px;padding:8px 11px;border-left:4px solid #1f6fb2;background:rgba(31,111,178,.09);border-radius:0 7px 7px 0}
+.mar-oficial b{display:block;font-size:12.5px;letter-spacing:.2px;color:#14487a}
+.mar-oficial span{display:block;margin-top:2px;font-size:11.5px;color:#44607a}
+.mar-sinav{margin:8px 0 10px;opacity:.75}
+.mar-cerca{margin:2px 0 4px}
+.mar-cerca dd{color:var(--muted)}
+.mar-rotulo{margin:8px 0 3px;font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
+.mar-prevalece{border-left:3px solid #c62828;padding-left:9px;margin-top:8px}
+.mar-c small.mar-tp{display:block;font-size:8.5px;font-weight:600;line-height:1.05;letter-spacing:-.2px;white-space:nowrap;opacity:.72;color:inherit}
+.mar-c small.mar-tp.largo{opacity:1;font-weight:800;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:1.5px}
+.mar-c.m0 small.mar-tp,.mar-c.v0 small.mar-tp{color:var(--muted)}
+@media (max-width:600px){.mar-c{height:44px}.mar-c small.mar-rg{font-size:8px;white-space:nowrap;letter-spacing:-.3px}.mar-c small.mar-tp{font-size:7.5px}}
+
+/* ============ Diseño del panel de marejadas (solo #alertaMar; el panel de viento conserva el suyo) ============ */
+.hbtns #btnAlertaMar.on{background:#8fe6f7!important;border-color:#5fcfe6!important;color:#0b2a45!important}.hbtns #btnAlertaMar.on::before{background:#0b7a8a}
+#mapWrap #alertaMar{container:marpanel/inline-size;padding:16px 18px;border-radius:12px;--mar-m1:#f9d582;--mar-m1b:#eebc4e;--mar-m1t:#241800;--mar-m2:#c5362f;--mar-m2b:#a02620;--mar-av:#2f7fe0;--mar-cel:#eef2f8;--mar-celb:#dbe2ec;--mar-g0:#d5eaf0;--mar-g1:#e3e8f2}
+:root[data-theme="dark"] #mapWrap #alertaMar{--mar-cel:#222d39;--mar-celb:#33414f;--mar-g0:#1d4350;--mar-g1:#2a3646;--mar-av:#6cb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #mapWrap #alertaMar{--mar-cel:#222d39;--mar-celb:#33414f;--mar-g0:#1d4350;--mar-g1:#2a3646;--mar-av:#6cb0ff}}
+@media (min-width:1051px){#mapWrap #alertaMar{right:auto;width:max(min(100% - 20px,760px),min(1060px,100% - 340px))}}
+#alertaMar .mar-ola{width:42px;height:28px;flex:none;stroke:#1995b5}
+#mapWrap #alertaMar .mar-cab h2{font-size:21px;font-weight:800;color:var(--ink);padding:0;letter-spacing:-.2px}
+#alertaMar .mar-etq{font-size:12px;font-weight:600;border-radius:14px;padding:4px 12px}
+#alertaMar .mar-min,#alertaMar .mar-cerrar{min-width:36px;min-height:36px}
+#alertaMar .mar-ley{justify-content:space-between;gap:6px 16px;border:1px solid var(--line);border-radius:9px;padding:8px 14px;margin:12px 0 8px;font-size:12.5px;font-weight:600;color:var(--ink)}
+#alertaMar .mar-ley i{width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:7px;background:var(--mar-cel);border-color:var(--mar-celb)}
+#alertaMar .mar-ley i.m1{background:var(--mar-m1);border-color:var(--mar-m1b)}#alertaMar .mar-ley i.m2{background:var(--mar-m2);border-color:var(--mar-m2b)}
+#alertaMar .mar-ley i.mav{background:none;border:2px solid var(--mar-av);box-shadow:none}
+#alertaMar .mar-sic{display:inline;font-size:14px;font-style:normal;color:#7a4fd0}
+#alertaMar .mar-sub{margin:0 0 10px;line-height:1.45}#alertaMar .mar-sub b{color:var(--ink)}
+#alertaMar .mar-tabla{border-spacing:3px;min-width:0;table-layout:fixed;font-size:12px}
+#alertaMar .mar-tabla th{position:static;cursor:default;padding:0;border:0}
+#alertaMar .mar-tabla thead tr:first-child th:first-child,#alertaMar .mar-tabla th.mar-z{width:100px}
+#alertaMar .mar-tabla thead tr:first-child th span{display:block;border-radius:7px;padding:6px 4px;background:var(--mar-g1);color:var(--ink);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none}
+#alertaMar .mar-tabla thead tr:first-child th.mar-g0 span{background:var(--mar-g0)}
+#alertaMar .mar-dia{width:100%;height:58px;padding:5px 0;border:1px solid transparent;border-radius:7px;background:none;color:var(--muted);font:500 12px/1.3 system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+#alertaMar .mar-dia b{color:var(--ink);font-weight:700}#alertaMar .mar-dia .mar-sic{line-height:1;margin-top:2px}
+#alertaMar .mar-dia:hover{background:var(--mar-cel)}#alertaMar .mar-dia[aria-pressed="true"]{border-color:var(--mar-celb);background:var(--mar-cel)}
+#alertaMar .mar-tabla tbody th.mar-z{white-space:normal;background:var(--panel)}
+#alertaMar .mar-tabla tbody th.mar-z div{display:grid;grid-template-columns:24px 1fr;align-items:center;gap:2px;line-height:1.2}
+#alertaMar .mar-tabla tbody th.mar-z b{font-size:13.5px;font-weight:800}#alertaMar .mar-tabla tbody th.mar-z span{font-size:11.5px;font-weight:500}
+#alertaMar .mar-tabla tbody td,#alertaMar .mar-tabla tbody th{vertical-align:middle}
+#alertaMar .mar-c{height:56px;border-radius:7px;gap:3px;background:var(--mar-cel);border-color:var(--mar-celb);overflow:hidden}
+#alertaMar .mar-c b{font-size:12.5px;font-weight:750;line-height:1.05;white-space:nowrap;letter-spacing:-.2px}#alertaMar .mar-c u{text-decoration:none}
+#alertaMar .mar-c small{display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:500;line-height:1.2;opacity:1;white-space:nowrap;letter-spacing:-.25px}
+#alertaMar .mar-c small.largo{font-weight:600}#alertaMar .mar-c small i{display:none;font-style:normal;margin:0 1.5px}#alertaMar .mar-c small em{font-style:normal}#alertaMar .mar-c u{display:none}
+#alertaMar .mar-c.m1{background:var(--mar-m1);border-color:var(--mar-m1b);color:var(--mar-m1t)}#alertaMar .mar-c.m2{background:var(--mar-m2);border-color:var(--mar-m2b);color:#fff}
+#alertaMar .mar-c.mav{border:2px solid var(--mar-av);box-shadow:none}
+#alertaMar .mar-c.sel{outline:2px solid var(--ink);outline-offset:0}
+#alertaMar .mar-lectura{display:flex;flex-wrap:wrap;gap:3px 20px;margin:10px 0 0;font-size:12px;color:var(--muted)}#alertaMar .mar-lectura b{color:var(--ink)}
+#alertaMar .mar-mapa{margin:4px 0 10px;font-size:12px;color:var(--muted)}#alertaMar .mar-mapa b{color:var(--ink)}
+/* Celdas anchas: el tren más largo cabe en una sola línea */
+@container marpanel (min-width:980px){#alertaMar .mar-c{height:48px}#alertaMar .mar-c b{font-size:13.5px}#alertaMar .mar-c small{flex-direction:row}#alertaMar .mar-c small i{display:inline}#alertaMar .mar-c small em{display:none}#alertaMar .mar-c u{display:inline}#alertaMar .mar-tabla thead tr:first-child th:first-child,#alertaMar .mar-tabla th.mar-z{width:122px}}
+@container marpanel (max-width:860px){#alertaMar .mar-etq{order:5}#alertaMar .mar-ley{gap:6px 10px;padding:8px 12px;font-size:12px}#alertaMar .mar-ley i{margin-right:5px}}
+/* Teléfono: la tabla se desliza dentro del panel y la columna de zonas queda fija */
+@container marpanel (max-width:640px){#alertaMar .mar-tabla{min-width:660px}#alertaMar .mar-tabla thead tr:first-child th:first-child,#alertaMar .mar-tabla th.mar-z{width:84px;position:sticky;left:0;z-index:2;background:var(--panel)}#alertaMar .mar-tabla tbody th.mar-z span{font-size:10.5px}#alertaMar .mar-ola{display:none}#alertaMar .mar-ley{justify-content:flex-start;font-size:11.5px;padding:7px 10px}}
+@media (max-width:640px){#mapWrap #alertaMar{padding:12px}#mapWrap #alertaMar .mar-cab h2{font-size:17px}}
+.mar-pin b{display:flex;align-items:center;justify-content:center;width:34px;height:24px;border-radius:7px;background:#fff;border:2px solid #5fb0ff;color:#13293f;font:800 12.5px/1 system-ui,sans-serif;box-shadow:0 1px 5px #0005}
+.mar-pin b.m1{border-color:#f5b83d}.mar-pin b.m2{border-color:#c62828}
+/* La firma flotante no se superpone a la tabla mientras el panel está abierto */
+body:has(#alertaMar:not([hidden])) #firmaAutor{visibility:hidden}
