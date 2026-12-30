@@ -52,7 +52,7 @@ const RISK_RGB = [[30,158,87],[232,180,0],[211,58,44]];
 const RISK_HEX = ["#1e9e57","#e8b400","#d33a2c"];
 const PDF_TITLE_DEF = "PRONÓSTICO DE RIESGO METEOROLÓGICO MALL PLAZA";
 const PDF_TITLE_OLD = "PRONÓSTICO DE RIESGO METEOROLÓGICO";
-const FIRMA = "MeteoIA";
+const FIRMA = "MeteoIA Pro";
 const LOGO_URL = "../assets/logo-meteoia.png", LOGO_RATIO = 522/192;   // firma en todas las salidas
 
 /* Estado común: cada página lo llena (el editor desde los modelos, el visor desde la emisión). */

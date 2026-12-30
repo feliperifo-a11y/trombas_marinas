@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Pronóstico de riesgo · Editor</title>
+<title>MeteoIA Pro · Centros comerciales · Editor</title>
 <meta name="theme-color" content="#0b2545">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
 <link rel="stylesheet" href="../assets/leaflet.css">
@@ -20,7 +20,7 @@
 <body>
 <header class="hdr">
   <a class="brand" href="https://meteoia.cl" title="Ir a MeteoIA"><span class="mk"><img src="../assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
-  <span class="sep"></span><span class="brand2" id="brand2">Riesgo</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" class="on" aria-current="page" href="#">Centros comerciales</a><a data-l="puertos" href="#">Puertos</a><a data-l="marejadas" href="#">Marejadas a 10 días</a></nav>
+  <span class="sep"></span><span class="brand2" id="brand2">Pro</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" class="on" aria-current="page" href="#">Centros comerciales</a><a data-l="puertos" href="#">Puertos</a><a data-l="marejadas" href="#">Marejadas a 10 días</a></nav>
   <nav class="seg" id="seg" aria-label="Vista"><a class="on" href="editor.html" aria-current="page">Editor</a><a href="./">Cliente</a></nav>
   <div class="reloj"><span class="h" id="hora">–</span>Open-Meteo: ECMWF, GFS e ICON</div>
   <div class="ubar hidden" id="ubar"></div>
@@ -760,7 +760,7 @@ async function init(){
     $("pubPortal").classList.remove("hidden");$("pubGit").classList.add("hidden");
     document.querySelector('#tabs [data-t="ver"]').classList.remove("hidden");
     $("vLoad").onclick=cargarVer;$("vCiudad").onchange=renderVerDet;$("uLinP")&&($("uLinP").onchange=uPts);$("eLoad").onclick=()=>cargarEstaciones(PORTAL.rol==="admin");iniciarObs();
-    if((PORTAL.lineas||[]).includes("puertos")){$("linea").classList.remove("hidden");$("brand2").classList.add("hidden")}
+    if((PORTAL.lineas||[]).includes("puertos")){$("linea").classList.remove("hidden")}
     if(PORTAL.rol==="admin"){$("vObs").classList.remove("hidden");$("vObs").onclick=async()=>{
       $("vMsg").textContent="Descargando observaciones…";
       try{const r=await api("verificacion/actualizar",{method:"POST"});$("vMsg").textContent=`${r.metar} reportes METAR procesados (${r.fechas} días).`;cargarVer()}catch(e){$("vMsg").textContent="Error: "+e.message}}}

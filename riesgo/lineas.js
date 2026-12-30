@@ -8,6 +8,6 @@
     const nav = document.getElementById("linea"); if (!nav) return;
     const destino = { riesgo: ed ? "editor" : "./", puertos: ed ? "puertos-editor" : "puertos", marejadas: "marejadas" };
     nav.querySelectorAll("a[data-l]").forEach(a => { const l = a.dataset.l; if (!lin.includes(l)) a.remove(); else a.href = destino[l]; });
-    if (nav.querySelectorAll("a").length >= 2) { nav.classList.remove("hidden"); const b = document.getElementById("brand2"); if (b) b.classList.add("hidden"); }
+    if (nav.querySelectorAll("a").length >= 2) { nav.classList.remove("hidden"); }
   } catch (e) {}
 })();
