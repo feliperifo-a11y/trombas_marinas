@@ -128,7 +128,7 @@ function render(){
     const bi=tt.findIndex(x=>x&&x.s===w),x=tt[bi],txt=w>0&&x?`${x.mot[0]||""} · ${TR[bi]} h`:w<0?"Sin datos":"Dentro de los límites";
     const r=restricciones(p),sit=r&&r.length?` <b style="color:#b3261e">· SITPORT con restricción</b>`:"";
     return `<div class="prow${p.id===SEL?" sel":""}" data-p="${p.id}" role="button" tabindex="0"><div class="pn"><span>${esc(p.nombre)}</span></div><div></div><div class="pc">${esc(txt)}${sit} <small>· ${esc(p.zona)}</small></div><span class="bdg b${Math.max(w,0)}">${w<0?"Sin datos":ST_TXT[w]}</span></div>`}).join("");
-  $("prioList").querySelectorAll(".prow").forEach(r=>r.onclick=()=>{SEL=r.dataset.p;render()});
+  $("prioList").querySelectorAll(".prow").forEach(r=>r.onclick=()=>elegirPuerto(r.dataset.p));
   ficha();mapa();
 }
 function ficha(){const p=PUERTOS.find(x=>x.id===SEL);if(!p){$("ficha").innerHTML="";return}
@@ -171,11 +171,16 @@ function wrfBloque(p){if(!WRF||!WRF.puertos||!WRF.puertos[p.id])return"";const q
   return `<div class="note" style="margin:-4px 0 12px"><b>WRF MeteoIA 3 km</b> (ciclo ${esc(String(WRF.ciclo||"").replace(/^(\d{4})(\d\d)(\d\d)(\d\d)$/,"$3-$2 $4 UTC"))}, referencial): viento de ${Math.round(Math.min(...v))} a ${Math.round(Math.max(...v))} kt, máximo del ${rosa(q.dir[im])} hacia las ${horaCL(Date.parse(q.t[im]))}${g.length?`; ráfagas hasta ${Math.round(Math.max(...g))} kt`:""}.</div>`}
 function mapa(){if(!window.L)return;setTimeout(()=>map&&map.invalidateSize(),0);
   if(!map){map=L.map("rmap",{zoomControl:false}).fitBounds([[-22.8,-72.6],[-34.2,-69.6]]);
+    const VT=L.Control.extend({options:{position:"topright"},onAdd(){const b=L.DomUtil.create("button","btnTodos");b.type="button";b.textContent="Ver todos";b.title="Ver los cinco terminales";L.DomEvent.disableClickPropagation(b);b.onclick=verTodos;return b}});new VT().addTo(map);
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Imagen © Esri",maxZoom:16}).addTo(map);
     L.control.zoom({position:"topright"}).addTo(map)}
   visibles().forEach(p=>{const w=Math.max(peorDia(p.id,DIA),0);if(MK[p.id])map.removeLayer(MK[p.id]);
     MK[p.id]=L.circleMarker(p.pos,{radius:p.id===SEL?11:8,color:"#fff",weight:2,fillColor:ST_HEX[w],fillOpacity:1}).addTo(map)
-      .bindTooltip(p.nombre,{permanent:true,direction:p.lado,className:"mtip"}).on("click",()=>{SEL=p.id;render()})})}
+      .bindTooltip(p.nombre,{permanent:true,direction:p.lado,className:"mtip"}).on("click",()=>elegirPuerto(p.id))})}
+// Al elegir un terminal el mapa se acerca a él; "Ver todos" vuelve a la vista de los cinco.
+const TODOS=[[-22.8,-72.6],[-34.2,-69.6]];
+function elegirPuerto(id){SEL=id;render();const p=PUERTOS.find(x=>x.id===id);if(map&&p)map.flyTo(p.pos,12,{duration:.8})}
+function verTodos(){if(map)map.flyToBounds(TODOS,{duration:.8})}
 
 /* ===== WhatsApp ===== */
 function textoWA(ids){const fe=EMI?fechaHoraCL(Date.parse(EMI.emitido)):fechaHoraCL(Date.now());
