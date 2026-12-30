@@ -364,3 +364,4 @@ table.grid input.w{width:170px}table.grid input.ww{width:170px}
 .linea{display:flex;gap:2px;background:rgba(255,255,255,.1);border-radius:9px;padding:3px;margin-left:14px}
 .linea a{color:#cfe0f1;text-decoration:none;font-weight:700;font-size:13.5px;padding:6px 12px;border-radius:7px}
 .linea a.on{background:#fff;color:#0b2545}
+.btnTodos{background:#fff;border:2px solid rgba(0,0,0,.2);border-radius:6px;padding:5px 10px;font:700 12.5px system-ui,sans-serif;color:#0b2545;cursor:pointer}

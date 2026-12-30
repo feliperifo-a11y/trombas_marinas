@@ -350,7 +350,9 @@ function obsBloque(s){
 }
 function selectDay(d){SEL_DAY=d;renderPanel()}
 function selectSite(id,pan){SEL_SITE=id;renderPanel();
-  if(pan&&rmap&&MARKERS[id]){const ll=MARKERS[id].getLatLng();if(!rmap.getBounds().pad(-.1).contains(ll))rmap.panTo(ll)}}
+  // Al elegir una sede el mapa se acerca a ella; "Ver todos" vuelve a la vista general
+  if(pan!==false&&rmap&&MARKERS[id])rmap.flyTo(MARKERS[id].getLatLng(),12,{duration:.8})}
+function verTodasSedes(){if(!rmap)return;const A=activeSites();if(A.length)rmap.flyToBounds(L.latLngBounds(A.map(s=>[s.lat,s.lon])).pad(.15),{duration:.8})}
 function renderPanel(){
   if(!$("pnl"))return;
   if(!DATES.includes(SEL_DAY))SEL_DAY=DATES[0]||null;
@@ -430,6 +432,7 @@ function renderMap(){
     const SUDAM=L.latLngBounds([-57,-93],[14,-33]);
     rmap=L.map("rmap",{zoomControl:false,attributionControl:true,maxBounds:SUDAM.pad(0.05),maxBoundsViscosity:1,minZoom:3,worldCopyJump:false}).fitBounds(SUDAM);
     L.control.zoom({position:"topright"}).addTo(rmap);
+    const VT=L.Control.extend({options:{position:"topright"},onAdd(){const b=L.DomUtil.create("button","btnTodos");b.type="button";b.textContent="Ver todos";b.title="Ver todas las sedes";L.DomEvent.disableClickPropagation(b);b.onclick=verTodasSedes;return b}});new VT().addTo(rmap);
     // Imagen satelital (Esri) con límites y nombres de lugares
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Imagen © Esri",maxZoom:17,maxNativeZoom:13,noWrap:true,bounds:SUDAM}).addTo(rmap);
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{attribution:"Límites © Esri",maxZoom:17,maxNativeZoom:13,opacity:.9,noWrap:true,bounds:SUDAM}).addTo(rmap);
@@ -441,7 +444,7 @@ function renderMap(){
   A.slice().sort((a,b)=>(a.id===SEL_SITE)-(b.id===SEL_SITE)).forEach(s=>{
     const c=porDia?cellOf(s.id):null,lv=porDia?(c&&c.risk!=null?c.risk:null):worstRisk(s),sel=s.id===SEL_SITE;
     const m=L.circleMarker([s.lat,s.lon],{radius:sel?11:8,color:"#fff",weight:sel?3:2,fillColor:lv==null?"#8a96a3":RISK_HEX[lv],fillOpacity:.95})
-      .on("click",()=>porDia?selectSite(s.id,false):markCard(s.id,true)).addTo(rmapLayer);
+      .on("click",()=>porDia?selectSite(s.id,true):markCard(s.id,true)).addTo(rmapLayer);
     const fijo=porDia&&(sel||(lv||0)>0);
     m.bindTooltip(esc(s.nombre),{direction:"right",offset:[10,0],permanent:fijo,className:"mapLbl"+(sel?" sel":"")});
     MARKERS[s.id]=m;

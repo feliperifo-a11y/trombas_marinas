@@ -46,4 +46,4 @@
 .ubar{display:flex;align-items:center;gap:8px;color:#cfe0f1;font-size:12.5px;margin-left:10px}
 .ubar button{font:inherit;font-size:12px;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:7px;padding:3px 8px;cursor:pointer}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#10243a;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px;z-index:3000}
-.uform .wsel-l label{flex-direction:row;align-items:center;gap:5px;color:var(--ink);font-size:14px}
+.uform .wsel-l label{flex-direction:row;align-items:center;gap:5px;color:var(--ink);font-size:14px}.btnTodos{background:#fff;border:2px solid rgba(0,0,0,.2);border-radius:6px;padding:5px 10px;font:700 12.5px system-ui,sans-serif;color:#0b2545;cursor:pointer}
