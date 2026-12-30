@@ -20,7 +20,7 @@ Los usuarios, las emisiones y el registro de accesos quedan en Workers KV, no en
    - `ADMIN_USUARIO` (número del administrador, por ejemplo `0001`)
    - `ADMIN_CLAVE` (clave larga del administrador)
 5. **Desplegar:** Actions → "Portal de riesgo (Cloudflare)" → Run workflow. El resumen muestra la dirección del portal
-   (`https://riesgo-apoyomet.<subdominio>.workers.dev`). La primera vez crea solo el espacio KV `RIESGO_PORTAL`.
+   (`https://pronosticos.<subdominio>.workers.dev`). La primera vez crea solo el espacio KV `RIESGO_PORTAL`.
 
 Cada cambio en `riesgo/` o `portal/` que llegue a `main` vuelve a desplegar el portal.
 

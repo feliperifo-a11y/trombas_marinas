@@ -1,5 +1,5 @@
 # Portal del pronóstico de riesgo meteorológico (Cloudflare Worker con páginas estáticas)
-name = "riesgo-apoyomet"
+name = "pronosticos"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 

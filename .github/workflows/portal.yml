@@ -11,6 +11,7 @@ on:
       - "riesgo/*.css"
       - "riesgo/*.png"
       - "portal/**"
+      - "antiguo/**"
       - ".github/workflows/portal.yml"
   workflow_dispatch:
 
@@ -66,6 +67,21 @@ jobs:
           sed -i "s/__KV_ID__/$ID/" wrangler.toml
           echo "Espacio KV: $ID" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Subdominio de la cuenta (meteoia.workers.dev)
+        if: steps.chk.outputs.ok == 'true'
+        env:
+          SUB: meteoia
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          ACTUAL=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | jq -r '.result.subdomain // empty')
+          echo "Subdominio actual: ${ACTUAL:-sin dato}"
+          if [ "$ACTUAL" != "$SUB" ]; then
+            R=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d "{\"subdomain\":\"$SUB\"}" "$API")
+            echo "$R" | jq -c '{success, errors}'
+            [ "$(echo "$R" | jq -r '.success')" = "true" ] || { echo "No se pudo cambiar el subdominio a $SUB: no se despliega." >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+            echo "Subdominio cambiado: $ACTUAL → $SUB" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Desplegar Worker
         if: steps.chk.outputs.ok == 'true'
         working-directory: portal
@@ -100,3 +116,8 @@ jobs:
           else
             echo "Sin DMC_USUARIO/DMC_TOKEN: no se leen las estaciones de la DMC." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Nombre antiguo (riesgo-apoyomet) como redirección
+        if: steps.chk.outputs.ok == 'true'
+        working-directory: antiguo
+        run: wrangler deploy

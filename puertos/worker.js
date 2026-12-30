@@ -1,5 +1,5 @@
 /* Dirección antigua del portal portuario: la línea Puertos ahora vive en la plataforma unificada. */
-const DESTINO = "https://riesgo-apoyomet.apoyomet.workers.dev";
+const DESTINO = "https://pronosticos.meteoia.workers.dev";
 export default {
   async fetch(req) {
     const u = new URL(req.url);
