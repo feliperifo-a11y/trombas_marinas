@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Pronóstico de riesgo meteorológico · Ingreso</title>
+<title>MeteoIA Pro · Ingreso</title>
 <meta name="theme-color" content="#06121f">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/ios-180.png">
@@ -12,10 +12,37 @@
 <link rel="stylesheet" href="riesgo.css">
 </head>
 <body>
-<div class="rz">
-  <section class="box login" style="margin-top:8vh">
+<style>
+.pro{max-width:1040px;margin:7vh auto 30px;padding:0 16px;display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:stretch}
+.proPanel{background:#0b1a2e;color:#e6eef7;border-radius:18px;padding:30px 30px 26px;box-shadow:0 10px 30px rgba(6,18,31,.25)}
+.proEt{font-size:12.5px;letter-spacing:.6px;text-transform:uppercase;color:#7cc4f2}
+.proPanel h1{font-size:40px;margin:10px 0 6px;color:#fff;letter-spacing:-.5px}
+.proLema{font-size:24px;font-weight:700;color:#5ab8f0;margin:0 0 12px}
+.proTxt{font-size:15.5px;line-height:1.5;margin:0 0 18px;color:#d7e3ef}
+.proPanel hr{border:0;border-top:1px solid rgba(255,255,255,.14);margin:0 0 16px}
+.proLis{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:15px}
+.proLis li{display:flex;gap:10px;align-items:center}
+.proLis svg{width:20px;height:20px;flex:none;color:#5ab8f0}
+.pro .login{margin:0;max-width:none;display:flex;flex-direction:column;justify-content:center}
+.pro .login h2{margin:4px 0 6px}
+@media (max-width:820px){.pro{grid-template-columns:1fr;margin-top:3vh}.proPanel{padding:22px 20px 20px}.proPanel h1{font-size:32px}.proLema{font-size:20px}.proTxt{font-size:14.5px;margin-bottom:12px}.proLis{gap:8px;font-size:14px}}
+</style>
+<main class="pro">
+  <section class="proPanel" aria-label="MeteoIA Pro">
+    <div class="proEt">MeteoIA | Inteligencia meteorológica para la operación</div>
+    <h1>MeteoIA Pro</h1>
+    <p class="proLema">Anticipar. Decidir. Operar.</p>
+    <p class="proTxt">Convierta el pronóstico en decisiones operativas, con días de anticipación.</p>
+    <hr>
+    <ul class="proLis">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>Anticipe riesgos operacionales.</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Identifique ventanas operacionales favorables.</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Optimice la planificación de sus actividades.</li>
+    </ul>
+  </section>
+  <section class="box login">
     <img src="/assets/logo-meteoia.png" alt="MeteoIA" class="loginLogo">
-    <h2>Pronósticos meteorológicos MeteoIA</h2>
+    <h2>Ingreso a MeteoIA Pro</h2>
     <p class="note">Ingrese con el número de usuario y la clave que le entregó MeteoIA.</p>
     <form id="f" autocomplete="on">
       <input id="u" name="username" placeholder="Número de usuario" autocomplete="username" inputmode="text" required>
@@ -25,8 +52,8 @@
     </form>
     <p class="note" style="margin-top:14px">¿Olvidó su clave? Escriba al administrador del portal para que se la restablezcan.</p>
   </section>
-</div>
-<footer class="pie"><div class="firmaPie"><img src="../assets/logo-meteoia.png" alt="MeteoIA" style="height:34px;width:auto"><span>Pronóstico elaborado por <b>MeteoIA</b></span></div></footer>
+</main>
+<footer class="pie"><div class="firmaPie"><img src="/assets/logo-meteoia.png" alt="MeteoIA" style="height:34px;width:auto"><span><b>MeteoIA Pro</b> · Estimaciones meteorológicas de apoyo a la decisión; prevalecen los avisos oficiales.</span></div></footer>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);

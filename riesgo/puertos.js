@@ -193,7 +193,7 @@ function textoWA(ids){const fe=EMI?fechaHoraCL(Date.parse(EMI.emitido)):fechaHor
       m+=`${w===2?"🔴":"🟡"} ${diaTxt(d)}: ${ST_TXT[w].toLowerCase()} ${TR[bs[0]].slice(0,2)}–${TR[bs[bs.length-1]].slice(3)} h${x.mot[0]?" · "+x.mot[0]:""}\n`});
     const r=restricciones(p);if(r&&r.length)m+=`⚠️ SITPORT: ${r.some(paraliza)?"faenas paralizadas":"con restricción"}\n`;
     if(NOTAS[p.id])m+=`📝 ${NOTAS[p.id]}\n`}
-  m+=`\nEstimación referencial; prevalecen los avisos y restricciones de la Autoridad Marítima.\nElaborado por MeteoIA`;return m}
+  m+=`\nEstimación referencial; prevalecen los avisos y restricciones de la Autoridad Marítima.\nElaborado por MeteoIA Pro`;return m}
 function compartirWA(){const host=$("modalHost"),A=visibles(),sel=new Set(A.map(p=>p.id));
   host.innerHTML=`<div class="mbg" id="wbg"><div class="modal"><h3>Compartir por WhatsApp</h3><div class="note">Elija los terminales y revise el mensaje.</div>
    <div class="wsel-l">${A.map(p=>`<label><input type="checkbox" value="${p.id}" checked> ${esc(p.nombre)}</label>`).join("")}</div>
@@ -226,7 +226,7 @@ async function pdf(){if(!window.jspdf){toast("No se pudo cargar el generador de 
     y=doc.lastAutoTable.finalY+18}
   const n=doc.getNumberOfPages();
   for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(90);
-    doc.text("Elaborado por MeteoIA · Viento ECMWF IFS 0,25°, olas NOAA GFS-Wave 0,25°, nivel del mar Météo-France/Copernicus (Open-Meteo). Estimación referencial: prevalecen los avisos y restricciones de la Autoridad Marítima. * tendencia.",M,H-18);
+    doc.text("Elaborado por MeteoIA Pro · Viento ECMWF IFS 0,25°, olas NOAA GFS-Wave 0,25°, nivel del mar Météo-France/Copernicus (Open-Meteo). Estimación referencial: prevalecen los avisos y restricciones de la Autoridad Marítima. * tendencia.",M,H-18);
     doc.text(`Página ${i} de ${n}`,W-M,H-18,{align:"right"})}
   doc.save(`Pronostico_portuario_${DIAS[0]}.pdf`)}
 
