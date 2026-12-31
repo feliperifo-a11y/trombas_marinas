@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MeteoIA Pro · Perspectiva a 10 días</title>
+<meta name="theme-color" content="#0b2545">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="stylesheet" href="assets/leaflet.css">
+<link rel="stylesheet" href="assets/sitio.css">
+<link rel="stylesheet" href="riesgo.css">
+<link rel="stylesheet" href="viento.css">
+<script src="assets/leaflet.js"></script>
+</head>
+<body>
+<header class="hdr">
+  <a class="brand" href="https://meteoia.cl"><span class="mk"><img src="assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
+  <span class="sep"></span><span class="brand2" id="brand2">Pro</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" href="#">Centros comerciales</a><a data-l="puertos" href="#">Puertos</a><a data-l="marejadas" href="#">Marejadas a 10 días</a><a data-l="viento" class="on" aria-current="page" href="#">Viento a 10 días</a></nav>
+  <div class="reloj"><span class="h" id="hora">–</span><span>ECMWF IFS · PD OPE-07</span></div>
+  <div class="ubar" id="ubar"></div>
+</header>
+<main class="vtoPg">
+  <h1 class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Viento a 10 días</h1>
+  <div id="mapWrap"><div id="vmap" role="application" aria-label="Mapa de áreas de viento"></div></div>
+</main>
+<footer class="pie"><div class="firmaPie"><img src="assets/logo-meteoia.png" alt="MeteoIA" style="height:34px;width:auto"><span>Perspectiva de viento elaborada por <b>MeteoIA</b></span></div><p>Modelo ECMWF IFS 0,1°, datos abiertos CC-BY-4.0. Criterios: PD OPE-07. Estimación automática: prevalecen los avisos de la Autoridad Marítima.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
+<script src="viento.js"></script>
+<script>
+"use strict";
+const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const map=L.map("vmap").fitBounds([[-56.5,-82],[-17.5,-66]]);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}",{attribution:"Tiles © Esri — GEBCO, NOAA",maxZoom:12,maxNativeZoom:10}).addTo(map);
+const panel=crearAlertaViento(L,map,{escH});
+panel.abrir();
+setInterval(()=>panel.recargar(),20*60e3);
+function reloj(){document.getElementById("hora").textContent=new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"UTC"}).format(new Date())+" UTC"}
+reloj();setInterval(reloj,30000);
+(async()=>{try{const r=await fetch("api/sesion",{cache:"no-store"});if(r.status===401)return location.replace("login");const s=await r.json();
+  document.getElementById("ubar").innerHTML=`<span>${escH(s.usuario)} · ${s.rol==="admin"?"Administrador":s.rol==="editor"?"Editor":escH(s.nombre||"Cliente")}</span><button id="bSalir">Cerrar sesión</button>`;
+  document.getElementById("bSalir").onclick=async()=>{try{await fetch("api/logout",{method:"POST"})}catch(e){}location.replace("login")};}catch(e){}})();
+</script>
+<script src="lineas.js"></script>
+</body>
+</html>

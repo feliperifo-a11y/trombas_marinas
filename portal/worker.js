@@ -27,7 +27,8 @@ export default {
       const paginaRiesgo = ["/", "/index.html", "/editor", "/editor.html"].includes(p);
       if (esPuertos && !lin.includes("puertos")) return Response.redirect(new URL("/", url).toString(), 302);
       if (/^\/marejadas(\.html|\.js|\.css)?$/.test(p) && !lin.includes("marejadas")) return Response.redirect(new URL("/", url).toString(), 302);
-      if (paginaRiesgo && !lin.includes("riesgo")) return Response.redirect(new URL(lin.includes("puertos") ? "/puertos" : lin.includes("marejadas") ? "/marejadas" : "/login", url).toString(), 302);
+      if (/^\/viento(\.html|\.js|\.css)?$/.test(p) && !lin.includes("viento")) return Response.redirect(new URL("/", url).toString(), 302);
+      if (paginaRiesgo && !lin.includes("riesgo")) return Response.redirect(new URL(lin.includes("puertos") ? "/puertos" : lin.includes("marejadas") ? "/marejadas" : lin.includes("viento") ? "/viento" : "/login", url).toString(), 302);
       if ((p === "/editor.html" || p === "/editor") && !esEd) return Response.redirect(new URL("/", url).toString(), 302);
       if ((p === "/puertos-editor.html" || p === "/puertos-editor") && !esEd) return Response.redirect(new URL("/puertos", url).toString(), 302);
       const r = await env.ASSETS.fetch(req);
@@ -58,7 +59,7 @@ function ip(req) { return req.headers.get("CF-Connecting-IP") || "local"; }
 const INFORMES = ["pdf", "word", "excel"];
 const informesDe = u => Array.isArray(u && u.informes) ? u.informes.filter(x => INFORMES.includes(x)) : INFORMES.slice();
 const usuarioValido = u => /^[A-Za-z0-9._-]{2,32}$/.test(u || "");
-const LINEAS = ["riesgo", "puertos", "marejadas"];
+const LINEAS = ["riesgo", "puertos", "marejadas", "viento"];
 const lineasDe = u => Array.isArray(u && u.lineas) && u.lineas.filter(x => LINEAS.includes(x)).length ? u.lineas.filter(x => LINEAS.includes(x)) : ["riesgo"];
 const IDS_P = ["ant", "col", "pad", "tot", "sai"];
 // Qué partes de la línea Puertos ve un cliente (todas por defecto)
@@ -115,6 +116,12 @@ async function api(req, env, url) {
   if (p === "/api/marejadas" && m === "GET") {
     if (!(ses.lineas || []).includes("marejadas")) return json({ error: "Su usuario no tiene acceso a la línea Marejadas" }, 403);
     const d = await enCache(env, "cache:marejadas", 15, () => meteoia(env, "marejadas_alerta.json")).catch(e => ({ d: null, error: String(e.message || e) }));
+    if (!d.d) return json({ error: d.error || "sin datos" }, 502);
+    const x = Object.assign({}, d.d); delete x.historial; return json(x);
+  }
+  if (p === "/api/viento" && m === "GET") {
+    if (!(ses.lineas || []).includes("viento")) return json({ error: "Su usuario no tiene acceso a la línea Viento" }, 403);
+    const d = await enCache(env, "cache:viento", 15, () => meteoia(env, "viento_alerta.json")).catch(e => ({ d: null, error: String(e.message || e) }));
     if (!d.d) return json({ error: d.error || "sin datos" }, 502);
     const x = Object.assign({}, d.d); delete x.historial; return json(x);
   }
