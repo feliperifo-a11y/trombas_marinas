@@ -23,7 +23,7 @@ export default {
       const ses = await sesion(req, env);
       if (!ses) return Response.redirect(new URL("/login", url).toString(), 302);
       const lin = ses.lineas || ["riesgo"], esEd = ["editor", "admin"].includes(ses.rol);
-      const esPuertos = /^\/puertos(-editor)?(\.html)?$/.test(p) || p === "/puertos.js" || p === "/puertos.css";
+      const esPuertos = /^\/puertos(-editor|-10dias)?(\.html)?$/.test(p) || p === "/puertos.js" || p === "/puertos.css";
       const paginaRiesgo = ["/", "/index.html", "/editor", "/editor.html"].includes(p);
       if (esPuertos && !lin.includes("puertos")) return Response.redirect(new URL("/", url).toString(), 302);
       if (/^\/marejadas(\.html|\.js|\.css)?$/.test(p) && !lin.includes("marejadas")) return Response.redirect(new URL("/", url).toString(), 302);
@@ -31,6 +31,9 @@ export default {
       if (paginaRiesgo && !lin.includes("riesgo")) return Response.redirect(new URL(lin.includes("puertos") ? "/puertos" : lin.includes("marejadas") ? "/marejadas" : lin.includes("viento") ? "/viento" : "/login", url).toString(), 302);
       if ((p === "/editor.html" || p === "/editor") && !esEd) return Response.redirect(new URL("/", url).toString(), 302);
       if ((p === "/puertos-editor.html" || p === "/puertos-editor") && !esEd) return Response.redirect(new URL("/puertos", url).toString(), 302);
+      // Tabla y gráficos a 10 días: solo quien ve la línea Puertos completa
+      if (/^\/puertos-10dias(\.html)?$/.test(p) && !puertosCompleto(ses)) return Response.redirect(new URL("/puertos", url).toString(), 302);
+      if (p.startsWith("/data/")) return await datosPuertos(env, ses, p.slice(6));
       const r = await env.ASSETS.fetch(req);
       const h = new Headers(r.headers); h.set("Cache-Control", "no-store");
       return new Response(r.body, { status: r.status, headers: h });
@@ -528,6 +531,14 @@ async function sitport(env) {
     const r = await fetch((env.METEOIA_URL || "https://meteoia.cl") + "/data/restricciones.json", { headers: UA_P, signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw e; const d = await r.json(); return { bahias: d.bahias || [], restricciones: d.restricciones || [], fuente: "copia de meteoia.cl", actualizado: d.actualizado };
   }
+}
+const puertosCompleto = ses => (ses.lineas || []).includes("puertos") && (ses.rol !== "cliente" || pverDe(ses).length === PVER.length);
+// Archivos de meteoia.cl que usa la página puertos-10dias (mismas rutas que en el sitio)
+const DATOS_P = new Set(["minera.json", "restricciones.json", "avisos.json", "nubes_mia/minera/wrf_minera.json", "nubes_mia/minera/wrf_minera_grilla.json"]);
+async function datosPuertos(env, ses, archivo) {
+  if (!puertosCompleto(ses)) return json({ error: "Sin acceso" }, 403);
+  if (!DATOS_P.has(archivo)) return json({ error: "No encontrado" }, 404);
+  try { return json(await meteoia(env, archivo)); } catch (e) { return json({ error: String(e.message || e) }, 502); }
 }
 async function meteoia(env, archivo) {
   const r = await fetch((env.METEOIA_URL || "https://meteoia.cl") + "/data/" + archivo, { headers: UA_P, signal: AbortSignal.timeout(15000) });
