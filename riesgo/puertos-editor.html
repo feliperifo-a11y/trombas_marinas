@@ -53,7 +53,24 @@
   <section class="sec"><h2>Comentario general de la emisión</h2>
     <textarea id="general" class="nota" maxlength="1000" placeholder="Opcional: situación sinóptica, observaciones para todos los terminales"></textarea></section>
   <section class="sec"><h2>Emisiones</h2><div class="box" id="emisiones">Cargando…</div></section>
-  <p class="note">Los usuarios de ambas líneas se administran en <a href="editor">Centros comerciales → Usuarios</a>.</p>
+  <section class="sec hidden" id="secUsuarios"><h2>Clientes de Puertos</h2>
+    <div class="box">
+      <p class="note" style="margin-top:0">Cree aquí un usuario con clave y elija qué terminales e informes puede ver. Es la misma lista de usuarios de Centros comerciales: un usuario puede tener una o varias líneas.</p>
+      <div id="uTabla">Cargando…</div>
+      <h3 style="margin:16px 0 0" id="uTit">Nuevo cliente</h3>
+      <form class="uform" id="uForm" autocomplete="off">
+        <label>Número de usuario<input id="uUsr" required maxlength="32"></label>
+        <label>Nombre o empresa<input id="uNom" maxlength="80"></label>
+        <label>Clave <small id="uClaNota">(mínimo 6 caracteres)</small><span style="display:flex;gap:6px"><input id="uCla" type="text" autocomplete="off" style="flex:1"><button class="btn" type="button" id="uGen" style="padding:4px 10px">Generar</button></span></label>
+        <label>Rol<select id="uRol"><option value="cliente">Cliente (solo ve)</option><option value="editor">Editor (emite)</option></select></label>
+        <div style="grid-column:1/-1"><div class="note">Terminales que puede ver (ninguno marcado = todos)</div><div class="wsel-l" id="uPts"></div></div>
+        <div style="grid-column:1/-1"><div class="note">Otras líneas</div><div class="wsel-l"><label><input type="checkbox" id="uLinR"> Centros comerciales</label><label><input type="checkbox" id="uLinM"> Marejadas a 10 días</label></div></div>
+        <label class="chk"><input type="checkbox" id="uWa" checked> Puede compartir por WhatsApp</label>
+        <label class="chk"><input type="checkbox" id="uPdf" checked> Puede descargar PDF</label>
+        <label class="chk"><input type="checkbox" id="uAct" checked> Activo</label>
+        <div style="grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn pri" type="submit">Guardar cliente</button><button class="btn" type="button" id="uNuevo">Limpiar</button><span class="err" id="uErr"></span><span class="note" id="uOk"></span></div>
+      </form>
+    </div></section>
 
 </main>
 <footer class="pie"><div class="firmaPie"><img src="assets/logo-meteoia.png" alt="MeteoIA" style="height:34px;width:auto"><span>Pronóstico portuario elaborado por <b>MeteoIA</b></span></div><p>Modelos: ECMWF IFS 0,25° (viento), NOAA GFS-Wave 0,25° (olas) y nivel del mar Météo-France/Copernicus, vía <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0); WRF MeteoIA 3 km (referencial). Estado de puerto: SITPORT (DIRECTEMAR). Criterios de aviso: PD OPE-07 y O.P.I. N° 1107. Estimación referencial: no es aviso oficial ni reemplaza a la Autoridad Marítima.</p>Desarrollo: Felipe Rifo Espósito · <a href="mailto:feliperifo@gmail.com">feliperifo@gmail.com</a></footer>
@@ -81,8 +98,38 @@ function emitir(){if(!D||!DIAS.length)return toast("No hay pronóstico cargado")
       const r=await api("puertos/emisiones",{method:"POST",body:JSON.stringify({puertos:P,notas:NOTAS,general:$("general").value,ciclo:WRF&&WRF.ciclo||"",datos:DATOS_T})});
       cerrar();toast("Pronóstico emitido");await cargarEmisiones();cargarModelo(false)}
     catch(e){toast("No se pudo emitir: "+e.message);$("eOk").disabled=false}}}
+/* clientes de Puertos (misma lista de usuarios de la plataforma) */
+const NOMP=Object.fromEntries(PUERTOS.map(p=>[p.id,p.nombre]));
+let ULIST=[],UEDIT=null;
+const genClave=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789",r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>a[x%a.length]).join("")};
+function uLimpiar(){UEDIT=null;$("uForm").reset();$("uUsr").disabled=false;$("uAct").checked=$("uWa").checked=$("uPdf").checked=true;$("uTit").textContent="Nuevo cliente";$("uClaNota").textContent="(mínimo 6 caracteres)";$("uErr").textContent="";$("uOk").textContent=""}
+async function cargarUsuarios(){try{ULIST=await api("usuarios");const l=ULIST.filter(u=>(u.lineas||[]).includes("puertos"));
+  $("uTabla").innerHTML=l.length?`<table class="utab"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Terminales</th><th>Último ingreso</th><th></th></tr></thead><tbody>${l.map(u=>`<tr><td><b>${esc(u.usuario)}</b>${u.activo?"":" <small>(inactivo)</small>"}</td><td>${esc(u.nombre||"")}</td><td>${u.rol}</td><td>${u.puertos.length?u.puertos.map(x=>esc(NOMP[x]||x)).join(", "):"Todos"}</td><td>${u.ultimo?fechaHoraCL(Date.parse(u.ultimo)):"–"}</td><td style="white-space:nowrap"><button class="btn" data-e="${esc(u.usuario)}" style="padding:4px 10px;font-size:13px">Editar</button> <button class="btn" data-x="${esc(u.usuario)}" style="padding:4px 10px;font-size:13px">Eliminar</button></td></tr>`).join("")}</tbody></table>`:'<p class="note">Todavía no hay clientes con acceso a Puertos.</p>';
+  $("uTabla").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const u=ULIST.find(x=>x.usuario===b.dataset.e);UEDIT=u;$("uUsr").value=u.usuario;$("uUsr").disabled=true;$("uNom").value=u.nombre||"";$("uCla").value="";$("uRol").value=u.rol;
+    $("uPts").querySelectorAll("input").forEach(c=>c.checked=u.puertos.includes(c.value));$("uLinR").checked=u.lineas.includes("riesgo");$("uLinM").checked=u.lineas.includes("marejadas");
+    $("uWa").checked=u.wa;$("uPdf").checked=u.informes.includes("pdf");$("uAct").checked=u.activo;$("uTit").textContent="Modificar "+u.usuario;$("uClaNota").textContent="(vacía = no cambia)";$("uUsr").scrollIntoView({block:"center"})});
+  $("uTabla").querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{const u=ULIST.find(x=>x.usuario===b.dataset.x);
+    const otras=(u.lineas||[]).filter(x=>x!=="puertos");
+    if(otras.length){if(!confirm(`${u.usuario} también tiene otras líneas. ¿Quitarle solo el acceso a Puertos?`))return;
+      try{await api("usuarios",{method:"POST",body:JSON.stringify(Object.assign({},u,{lineas:otras}))});toast("Acceso a Puertos quitado");cargarUsuarios()}catch(e){toast(e.message)};return}
+    if(!confirm("¿Eliminar el usuario "+u.usuario+"?"))return;try{await api("usuarios/"+encodeURIComponent(u.usuario),{method:"DELETE"});toast("Usuario eliminado");cargarUsuarios()}catch(e){toast(e.message)}});
+}catch(e){$("uTabla").textContent=e.message}}
+$("uPts").innerHTML=PUERTOS.map(p=>`<label><input type="checkbox" value="${p.id}"> ${esc(p.nombre)}</label>`).join("");
+$("uGen").onclick=()=>{$("uCla").value=genClave()};
+$("uNuevo").onclick=uLimpiar;
+$("uForm").onsubmit=async ev=>{ev.preventDefault();$("uErr").textContent="";$("uOk").textContent="";
+  const base=UEDIT?Object.assign({},UEDIT):{ciudades:[],mapa:true};
+  const lineas=["puertos",$("uLinR").checked&&"riesgo",$("uLinM").checked&&"marejadas"].filter(Boolean);
+  const inf=new Set(base.informes||[]);$("uPdf").checked?inf.add("pdf"):inf.delete("pdf");
+  const b=Object.assign(base,{usuario:(UEDIT?UEDIT.usuario:$("uUsr").value.trim()),nombre:$("uNom").value,rol:$("uRol").value,lineas,puertos:[...$("uPts").querySelectorAll("input:checked")].map(c=>c.value),wa:$("uWa").checked,informes:[...inf],activo:$("uAct").checked});
+  delete b.creado;delete b.ultimo;
+  if($("uCla").value)b.clave=$("uCla").value;else if(!UEDIT){$("uErr").textContent="Escriba una clave o use Generar.";return}
+  try{await api("usuarios",{method:"POST",body:JSON.stringify(b)});
+    $("uOk").innerHTML=b.clave?`Guardado. Entregue al cliente: usuario <b>${esc(b.usuario)}</b>, clave <b>${esc(b.clave)}</b> y el link <b>${esc(location.origin)}</b>. La clave no se vuelve a mostrar.`:"Guardado.";
+    const ok=$("uOk").innerHTML;uLimpiar();$("uOk").innerHTML=ok;cargarUsuarios()}catch(e){$("uErr").textContent=e.message}};
 (async()=>{await iniciarComun();
   $("btnAct").onclick=()=>cargarModelo(true);$("btnEmitir").onclick=emitir;
+  if(SES.rol==="admin"){$("secUsuarios").classList.remove("hidden");cargarUsuarios()}
   await cargarEmisiones();await cargarWrf();cargarModelo(false)})();
 </script>
 <script src="lineas.js"></script>
