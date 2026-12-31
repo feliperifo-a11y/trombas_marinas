@@ -115,6 +115,8 @@ function bloqueOficial(p){
   else av=a.map(x=>`<b>${esc(x.tipo)}</b>${x.codigo?" "+esc(x.codigo):""} ${x.desde>Date.now()?"desde "+fechaHoraCL(x.desde):"hasta "+fechaHoraCL(x.hasta)}`).join("<br>");
   return `<div class="oficial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg><div><b>Estado SITPORT:</b> ${sit}<br><b>Avisos oficiales:</b> ${av}<br><small>Los avisos y restricciones de la Autoridad Marítima siempre prevalecen sobre esta estimación.</small></div></div>`}
 
+/* ===== Permisos de vista (los define el administrador por cliente) ===== */
+const ver=k=>MODO==="editor"||!SES||!Array.isArray(SES.pver)||SES.pver.includes(k);
 /* ===== Interfaz ===== */
 function render(){
   if(!D||!DIAS.length){$("pnl").classList.add("hidden");$("vacio").classList.remove("hidden");return}
@@ -129,7 +131,8 @@ function render(){
     const r=restricciones(p),sit=r&&r.length?` <b style="color:#b3261e">· SITPORT con restricción</b>`:"";
     return `<div class="prow${p.id===SEL?" sel":""}" data-p="${p.id}" role="button" tabindex="0"><div class="pn"><span>${esc(p.nombre)}</span></div><div></div><div class="pc">${esc(txt)}${sit} <small>· ${esc(p.zona)}</small></div><span class="bdg b${Math.max(w,0)}">${w<0?"Sin datos":ST_TXT[w]}</span></div>`}).join("");
   $("prioList").querySelectorAll(".prow").forEach(r=>r.onclick=()=>elegirPuerto(r.dataset.p));
-  ficha();mapa();
+  const conMapa=ver("mapa");document.querySelector(".mapCard").classList.toggle("hidden",!conMapa);$("pnl").classList.toggle("sinMapa",!conMapa);
+  ficha();if(conMapa)mapa();
 }
 function ficha(){const p=PUERTOS.find(x=>x.id===SEL);if(!p){$("ficha").innerHTML="";return}
   const w=peorDia(p.id,DIA),tt=[0,1,2,3].map(b=>tramo(p.id,DIA,b)),n=DIAS.indexOf(DIA);
@@ -141,27 +144,27 @@ function ficha(){const p=PUERTOS.find(x=>x.id===SEL);if(!p){$("ficha").innerHTML
     :(NOTAS[p.id]?`<div class="notaCli"><b>Nota del pronosticador:</b> ${esc(NOTAS[p.id])}</div>`:"");
   $("ficha").innerHTML=`<div class="fe">${esc(diaTxt(DIA,true))} / ${esc(p.zona)}${n>=5?" · tendencia":""}</div>
    <div class="ft"><h3>${esc(p.nombre)}</h3><span class="bdg b${Math.max(w,0)}">${w<0?"Sin datos":ST_TXT[w]}</span></div>
-   ${bloqueOficial(p)}
+   ${ver("oficial")?bloqueOficial(p):""}
    <div class="motivo m${Math.max(w,0)}"><span>${esc(frase)}</span></div>
-   ${nota}
-   <table class="pt"><thead><tr><th></th>${TR.map(t=>`<th>${t} h</th>`).join("")}</tr></thead><tbody>
+   ${ver("notas")||MODO==="editor"?nota:""}
+   ${ver("tabla")?`<table class="pt"><thead><tr><th></th>${TR.map(t=>`<th>${t} h</th>`).join("")}</tr></thead><tbody>
     ${fila("Viento, kt",x=>[`${rosa(x.d)} ${x.v}`,x.v>=p.cierre?' class="x"':x.v>=p.man?' class="a"':""])}
     ${fila("Ráfaga, kt",x=>[x.r??"–",""])}
     ${fila("Ola mar afuera, m",x=>[nf(x.h,1),""])}
     ${fila("Período, s",x=>[x.tp==null?"–":`${x.tp} ${rosa(x.dp)}`,""])}
     ${fila("Marea, m",x=>[x.z?`${nf(x.z[0],1)} / ${nf(x.z[1],1)}`:"–",""])}
     ${fila("Aviso (modelo)",x=>[x.c.length?x.c.map(c=>`<b class="pill p${c==="M"?"M":c}" title="${CAT[c][1]}">${c}</b>`).join(""):"–",""])}
-    ${fila("Riesgo restricción",x=>[x.nv?NIVEL[x.nv]:"–",x.nv==="A"?' class="x"':x.nv==="M"?' class="a"':""])}
+    ${ver("riesgo")?fila("Riesgo restricción",x=>[x.nv?NIVEL[x.nv]:"–",x.nv==="A"?' class="x"':x.nv==="M"?' class="a"':""]):""}
     ${fila("Estado",x=>[`<span class="st st${x.s}">${ST_TXT[x.s]}</span>`,""])}
-   </tbody></table>
-   <div class="vent"><div class="vh"><b style="color:var(--ink)">Ventanas para operar · ${DIAS.length} días</b><span>tramos de 6 h, hora de Chile</span></div>
+   </tbody></table>`:""}
+   ${ver("ventanas")?`<div class="vent"><div class="vh"><b style="color:var(--ink)">Ventanas para operar · ${DIAS.length} días</b><span>tramos de 6 h, hora de Chile</span></div>
     <div class="vb" style="grid-template-columns:repeat(${cel.length},1fr)">${cel.map(o=>`<i class="${o.s==null?"sn":"s"+o.s}${o.d===DIA?" on":""}" data-d="${o.d}" title="${diaTxt(o.d)} ${TR[o.b]} h: ${o.s==null?"sin datos":ST_TXT[o.s]}"></i>`).join("")}</div>
     <div class="vd" style="grid-template-columns:repeat(${DIAS.length},1fr)">${DIAS.map((d,k)=>`<span>${diaTxt(d)}${k>=5?"*":""}</span>`).join("")}</div>
-    <div class="note" style="margin-top:4px">* Desde el sexto día, solo tendencia.</div></div>
-   ${wrfBloque(p)}
-   <div class="norma"><b>Límites de la Capitanía de Puerto</b> · ${esc(p.res)}<ul>${p.norma.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="note" style="margin-top:4px">* Desde el sexto día, solo tendencia.</div></div>`:""}
+   ${ver("wrf")?wrfBloque(p):""}
+   ${ver("limites")?`<div class="norma"><b>Límites de la Capitanía de Puerto</b> · ${esc(p.res)}<ul>${p.norma.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
     <div class="lims"><span>Cierre por viento: <b>${p.cierre} kt</b></span><span>Maniobras: <b>${p.man} kt</b></span><span>Ola en el muelle: <b>${nf(p.ola,1)} m</b>${p.tmax?` (período hasta ${p.tmax} s)`:""}</span></div>
-    <div class="note" style="margin-top:6px">El viento se compara con los límites de la Capitanía. La ola del modelo es mar afuera y no se compara con el límite del muelle; el oleaje se evalúa con las categorías de marejadas y el riesgo de restricción, calibrado con los cierres de SITPORT.</div></div>`;
+    <div class="note" style="margin-top:6px">El viento se compara con los límites de la Capitanía. La ola del modelo es mar afuera y no se compara con el límite del muelle; el oleaje se evalúa con las categorías de marejadas y el riesgo de restricción, calibrado con los cierres de SITPORT.</div></div>`:""}`;
   $("ficha").querySelectorAll(".vb i").forEach(i=>i.onclick=()=>{DIA=i.dataset.d;render()});
   if($("nota"))$("nota").oninput=e=>{NOTAS[p.id]=e.target.value};
 }
