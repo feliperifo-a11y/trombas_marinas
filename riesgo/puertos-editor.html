@@ -19,7 +19,7 @@
 <body data-modo="editor">
 <header class="hdr">
   <a class="brand" href="https://meteoia.cl"><span class="mk"><img src="assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
-  <span class="sep"></span><span class="brand2" id="brand2">Pro</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" href="#">Centros comerciales</a><a data-l="puertos" class="on" aria-current="page" href="#">Puertos</a><a data-l="marejadas" href="#">Marejadas a 10 días</a></nav>
+  <span class="sep"></span><span class="brand2" id="brand2">Pro</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" href="#">Centros comerciales</a><a data-l="puertos" class="on" aria-current="page" href="#">Puertos</a><a data-l="marejadas" href="#">Marejadas a 10 días</a><a data-l="viento" href="#">Viento a 10 días</a></nav>
   <nav class="seg hidden" id="seg" aria-label="Vista"><a class="on" aria-current="page" href="puertos-editor">Editor</a><a  href="puertos">Cliente</a></nav>
   <div class="reloj"><span class="h" id="hora">–</span><span id="fuenteTop">Viento ECMWF · Olas GFS-Wave · WRF 3 km</span></div>
   <div class="ubar" id="ubar"></div>
@@ -64,7 +64,7 @@
         <label>Clave <small id="uClaNota">(mínimo 6 caracteres)</small><span style="display:flex;gap:6px"><input id="uCla" type="text" autocomplete="off" style="flex:1"><button class="btn" type="button" id="uGen" style="padding:4px 10px">Generar</button></span></label>
         <label>Rol<select id="uRol"><option value="cliente">Cliente (solo ve)</option><option value="editor">Editor (emite)</option></select></label>
         <div style="grid-column:1/-1"><div class="note">Terminales que puede ver (ninguno marcado = todos)</div><div class="wsel-l" id="uPts"></div></div>
-        <div style="grid-column:1/-1"><div class="note">Otras líneas</div><div class="wsel-l"><label><input type="checkbox" id="uLinR"> Centros comerciales</label><label><input type="checkbox" id="uLinM"> Marejadas a 10 días</label></div></div>
+        <div style="grid-column:1/-1"><div class="note">Otras líneas</div><div class="wsel-l"><label><input type="checkbox" id="uLinR"> Centros comerciales</label><label><input type="checkbox" id="uLinM"> Marejadas a 10 días</label><label><input type="checkbox" id="uLinV"> Viento a 10 días</label></div></div>
         <div style="grid-column:1/-1"><div class="note">Qué puede ver en Puertos</div><div class="wsel-l" id="uVer"></div></div>
         <label class="chk"><input type="checkbox" id="uWa" checked> Puede compartir por WhatsApp</label>
         <label class="chk"><input type="checkbox" id="uPdf" checked> Puede descargar PDF</label>
@@ -108,7 +108,7 @@ function uLimpiar(){UEDIT=null;$("uForm").reset();$("uVer").querySelectorAll("in
 async function cargarUsuarios(){try{ULIST=await api("usuarios");const l=ULIST.filter(u=>(u.lineas||[]).includes("puertos"));
   $("uTabla").innerHTML=l.length?`<table class="utab"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Terminales</th><th>Último ingreso</th><th></th></tr></thead><tbody>${l.map(u=>`<tr><td><b>${esc(u.usuario)}</b>${u.activo?"":" <small>(inactivo)</small>"}</td><td>${esc(u.nombre||"")}</td><td>${u.rol}</td><td>${u.puertos.length?u.puertos.map(x=>esc(NOMP[x]||x)).join(", "):"Todos"}${u.pver&&u.pver.length<VISTAS.length?`<br><small>Ve: ${u.pver.length?u.pver.map(k=>(VISTAS.find(v=>v[0]===k)||[k,k])[1]).join(", "):"solo el estado"}</small>`:""}</td><td>${u.ultimo?fechaHoraCL(Date.parse(u.ultimo)):"–"}</td><td style="white-space:nowrap"><button class="btn" data-e="${esc(u.usuario)}" style="padding:4px 10px;font-size:13px">Editar</button> <button class="btn" data-x="${esc(u.usuario)}" style="padding:4px 10px;font-size:13px">Eliminar</button></td></tr>`).join("")}</tbody></table>`:'<p class="note">Todavía no hay clientes con acceso a Puertos.</p>';
   $("uTabla").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const u=ULIST.find(x=>x.usuario===b.dataset.e);UEDIT=u;$("uUsr").value=u.usuario;$("uUsr").disabled=true;$("uNom").value=u.nombre||"";$("uCla").value="";$("uRol").value=u.rol;
-    $("uPts").querySelectorAll("input").forEach(c=>c.checked=u.puertos.includes(c.value));$("uLinR").checked=u.lineas.includes("riesgo");$("uLinM").checked=u.lineas.includes("marejadas");
+    $("uPts").querySelectorAll("input").forEach(c=>c.checked=u.puertos.includes(c.value));$("uLinR").checked=u.lineas.includes("riesgo");$("uLinM").checked=u.lineas.includes("marejadas");$("uLinV").checked=u.lineas.includes("viento");
     $("uVer").querySelectorAll("input").forEach(c=>c.checked=(u.pver||VISTAS.map(v=>v[0])).includes(c.value));$("uWa").checked=u.wa;$("uPdf").checked=u.informes.includes("pdf");$("uAct").checked=u.activo;$("uTit").textContent="Modificar "+u.usuario;$("uClaNota").textContent="(vacía = no cambia)";$("uUsr").scrollIntoView({block:"center"})});
   $("uTabla").querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{const u=ULIST.find(x=>x.usuario===b.dataset.x);
     const otras=(u.lineas||[]).filter(x=>x!=="puertos");
@@ -122,7 +122,7 @@ $("uGen").onclick=()=>{$("uCla").value=genClave()};
 $("uNuevo").onclick=uLimpiar;
 $("uForm").onsubmit=async ev=>{ev.preventDefault();$("uErr").textContent="";$("uOk").textContent="";
   const base=UEDIT?Object.assign({},UEDIT):{ciudades:[],mapa:true};
-  const lineas=["puertos",$("uLinR").checked&&"riesgo",$("uLinM").checked&&"marejadas"].filter(Boolean);
+  const lineas=["puertos",$("uLinR").checked&&"riesgo",$("uLinM").checked&&"marejadas",$("uLinV").checked&&"viento"].filter(Boolean);
   const inf=new Set(base.informes||[]);$("uPdf").checked?inf.add("pdf"):inf.delete("pdf");
   const b=Object.assign(base,{usuario:(UEDIT?UEDIT.usuario:$("uUsr").value.trim()),nombre:$("uNom").value,rol:$("uRol").value,lineas,puertos:[...$("uPts").querySelectorAll("input:checked")].map(c=>c.value),wa:$("uWa").checked,informes:[...inf],activo:$("uAct").checked,pver:[...$("uVer").querySelectorAll("input:checked")].map(c=>c.value)});
   delete b.creado;delete b.ultimo;

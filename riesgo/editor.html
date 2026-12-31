@@ -20,7 +20,7 @@
 <body>
 <header class="hdr">
   <a class="brand" href="https://meteoia.cl" title="Ir a MeteoIA"><span class="mk"><img src="../assets/logo-meteoia.png" alt=""></span><b>Meteo<span>IA</span></b></a>
-  <span class="sep"></span><span class="brand2" id="brand2">Pro</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" class="on" aria-current="page" href="#">Centros comerciales</a><a data-l="puertos" href="#">Puertos</a><a data-l="marejadas" href="#">Marejadas a 10 días</a></nav>
+  <span class="sep"></span><span class="brand2" id="brand2">Pro</span><nav class="linea hidden" id="linea" aria-label="Línea de pronóstico"><a data-l="riesgo" class="on" aria-current="page" href="#">Centros comerciales</a><a data-l="puertos" href="#">Puertos</a><a data-l="marejadas" href="#">Marejadas a 10 días</a><a data-l="viento" href="#">Viento a 10 días</a></nav>
   <nav class="seg" id="seg" aria-label="Vista"><a class="on" href="editor.html" aria-current="page">Editor</a><a href="./">Cliente</a></nav>
   <div class="reloj"><span class="h" id="hora">–</span>Open-Meteo: ECMWF, GFS e ICON</div>
   <div class="ubar hidden" id="ubar"></div>
@@ -180,7 +180,7 @@
       </div>
       <p class="note" style="margin-top:10px"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="uA" checked> Activo</label></p>
       <h4 style="margin:12px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Líneas de pronóstico</h4>
-      <div class="chips"><label class="chip"><input type="checkbox" id="uLinR" checked> Centros comerciales</label><label class="chip"><input type="checkbox" id="uLinP"> Puertos</label><label class="chip"><input type="checkbox" id="uLinM"> Marejadas a 10 días</label></div>
+      <div class="chips"><label class="chip"><input type="checkbox" id="uLinR" checked> Centros comerciales</label><label class="chip"><input type="checkbox" id="uLinP"> Puertos</label><label class="chip"><input type="checkbox" id="uLinM"> Marejadas a 10 días</label><label class="chip"><input type="checkbox" id="uLinV"> Viento a 10 días</label></div>
       <h4 style="margin:12px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Qué puede ver y descargar <span style="text-transform:none;font-weight:400">(perfil cliente)</span></h4>
       <div class="chips" id="uPerm">
         <label class="chip"><input type="checkbox" id="uMapa" checked> Mapa</label>
@@ -611,7 +611,7 @@ function uFill(u){
   const inf=u&&Array.isArray(u.informes)?u.informes:["pdf","word","excel"];
   document.querySelectorAll("#uPerm [data-inf]").forEach(c=>c.checked=inf.includes(c.dataset.inf));
   U_SEL=new Set(u?u.ciudades||[]:[]);uCities();$("uMsg").textContent="";
-  const lin=u&&Array.isArray(u.lineas)?u.lineas:["riesgo"];$("uLinR").checked=lin.includes("riesgo");$("uLinP").checked=lin.includes("puertos");$("uLinM").checked=lin.includes("marejadas");
+  const lin=u&&Array.isArray(u.lineas)?u.lineas:["riesgo"];$("uLinR").checked=lin.includes("riesgo");$("uLinP").checked=lin.includes("puertos");$("uLinM").checked=lin.includes("marejadas");$("uLinV").checked=lin.includes("viento");
   U_PTS=new Set(u?u.puertos||[]:[]);uPts();
   $("uFormTit").textContent=u?`Editar usuario ${u.usuario}`:"Nuevo usuario";
 }
@@ -627,7 +627,7 @@ async function renderUsers(){
       USERS.map(u=>`<div class="ucard${u.activo?"":" off"}">
         <div class="uh"><span class="un">${esc(u.usuario)}</span><span class="pill ${u.activo?"on":"off"}">${u.activo?"Activo":"Inactivo"}</span><span class="ur ${u.rol}">${u.rol==="editor"?"Editor":"Cliente"}</span></div>
         <div class="unom">${esc(u.nombre||"(sin nombre)")}</div>
-        <div class="uci">${(u.lineas||["riesgo"]).includes("riesgo")?(u.ciudades&&u.ciudades.length?u.ciudades.map(id=>`<span class="chip">${esc(nomCiudad(id))}</span>`).join(""):'<span class="chip">Todas las ciudades</span>'):""}${(u.lineas||[]).includes("marejadas")?'<span class="chip">Marejadas</span>':""}${(u.lineas||[]).includes("puertos")?`<span class="chip">Puertos: ${u.puertos&&u.puertos.length?u.puertos.map(id=>(TERMINALES.find(t=>t[0]===id)||[id,id])[1]).join(", "):"todos los terminales"}</span>`:""}</div>
+        <div class="uci">${(u.lineas||["riesgo"]).includes("riesgo")?(u.ciudades&&u.ciudades.length?u.ciudades.map(id=>`<span class="chip">${esc(nomCiudad(id))}</span>`).join(""):'<span class="chip">Todas las ciudades</span>'):""}${(u.lineas||[]).includes("marejadas")?'<span class="chip">Marejadas</span>':""}${(u.lineas||[]).includes("viento")?'<span class="chip">Viento</span>':""}${(u.lineas||[]).includes("puertos")?`<span class="chip">Puertos: ${u.puertos&&u.puertos.length?u.puertos.map(id=>(TERMINALES.find(t=>t[0]===id)||[id,id])[1]).join(", "):"todos los terminales"}</span>`:""}</div>
         ${u.rol==="cliente"?`<div class="uperm">${[["Mapa",u.mapa!==false],["PDF",(u.informes||[]).includes("pdf")],["Word",(u.informes||[]).includes("word")],["Excel",(u.informes||[]).includes("excel")],["WhatsApp",u.wa!==false]].map(([t,ok])=>`<span class="${ok?"si":"no"}">${ok?"✓":"✗"} ${t}</span>`).join("")}</div>`:""}
         <div class="uult">Último ingreso: ${fch(u.ultimo)}</div>
         <div class="ubtn"><button class="pri" data-ed="${esc(u.usuario)}">Editar</button><button data-tog="${esc(u.usuario)}">${u.activo?"Desactivar":"Activar"}</button><button class="del" data-del="${esc(u.usuario)}">Eliminar</button></div>
@@ -651,7 +651,7 @@ function confirmar(msg,ok){
 async function saveUser(){
   const b={usuario:$("uU").value.trim(),nombre:$("uN").value.trim(),rol:$("uR").value,activo:$("uA").checked,ciudades:[...U_SEL],
     mapa:$("uMapa").checked,wa:$("uWa").checked,informes:[...document.querySelectorAll("#uPerm [data-inf]:checked")].map(c=>c.dataset.inf),
-    lineas:[$("uLinR").checked&&"riesgo",$("uLinP").checked&&"puertos",$("uLinM").checked&&"marejadas"].filter(Boolean),puertos:[...U_PTS]};
+    lineas:[$("uLinR").checked&&"riesgo",$("uLinP").checked&&"puertos",$("uLinM").checked&&"marejadas",$("uLinV").checked&&"viento"].filter(Boolean),puertos:[...U_PTS]};
   if(!b.lineas.length){$("uMsg").innerHTML='<b style="color:#ff8a7a">Marque al menos una línea de pronóstico.</b>';return}
   if($("uC").value)b.clave=$("uC").value;
   try{await api("usuarios",{method:"POST",body:b});
