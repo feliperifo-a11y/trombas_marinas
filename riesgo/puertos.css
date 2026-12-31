@@ -48,3 +48,4 @@
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#10243a;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px;z-index:3000}
 .uform .wsel-l label{flex-direction:row;align-items:center;gap:5px;color:var(--ink);font-size:14px}.btnTodos{background:#fff;border:2px solid rgba(0,0,0,.2);border-radius:6px;padding:5px 10px;font:700 12.5px system-ui,sans-serif;color:#0b2545;cursor:pointer}
 .uform input:not([type=checkbox]),.uform select{min-width:0;width:100%;box-sizing:border-box}.uform label>span{min-width:0}.uform label>span .btn{flex:none}
+.pnl.sinMapa{grid-template-columns:1fr}

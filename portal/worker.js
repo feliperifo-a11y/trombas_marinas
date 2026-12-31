@@ -61,6 +61,9 @@ const usuarioValido = u => /^[A-Za-z0-9._-]{2,32}$/.test(u || "");
 const LINEAS = ["riesgo", "puertos", "marejadas"];
 const lineasDe = u => Array.isArray(u && u.lineas) && u.lineas.filter(x => LINEAS.includes(x)).length ? u.lineas.filter(x => LINEAS.includes(x)) : ["riesgo"];
 const IDS_P = ["ant", "col", "pad", "tot", "sai"];
+// Qué partes de la línea Puertos ve un cliente (todas por defecto)
+const PVER = ["mapa", "oficial", "tabla", "riesgo", "ventanas", "wrf", "limites", "notas"];
+const pverDe = u => Array.isArray(u && u.pver) ? u.pver.filter(x => PVER.includes(x)) : PVER.slice();
 
 async function sesion(req, env) {
   const t = cookieDe(req); if (!t) return null;
@@ -70,7 +73,7 @@ async function sesion(req, env) {
     if (!u || !u.activo) { await env.RIESGO.delete("sess:" + t); return null; }
     s.rol = u.rol; s.ciudades = u.ciudades || []; s.nombre = u.nombre || "";
     s.mapa = u.mapa !== false; s.wa = u.wa !== false; s.informes = informesDe(u);
-    s.lineas = lineasDe(u); s.puertos = Array.isArray(u.puertos) ? u.puertos : [];
+    s.lineas = lineasDe(u); s.puertos = Array.isArray(u.puertos) ? u.puertos : []; s.pver = pverDe(u);
   } else { s.lineas = LINEAS.slice(); s.puertos = []; }
   s.token = t; return s;
 }
@@ -107,7 +110,7 @@ async function api(req, env, url) {
   if (!ses) return json({ error: "Sesión no válida o vencida" }, 401);
   const esEditor = ["editor", "admin"].includes(ses.rol), esAdmin = ses.rol === "admin";
 
-  if (p === "/api/sesion") return json({ usuario: ses.usuario, nombre: ses.nombre, rol: ses.rol, ciudades: ses.ciudades || [], mapa: ses.rol === "cliente" ? ses.mapa !== false : true, wa: ses.rol === "cliente" ? ses.wa !== false : true, informes: ses.rol === "cliente" ? informesDe(ses) : INFORMES.slice(), lineas: ses.lineas || ["riesgo"], puertos: ses.puertos || [] });
+  if (p === "/api/sesion") return json({ usuario: ses.usuario, nombre: ses.nombre, rol: ses.rol, ciudades: ses.ciudades || [], mapa: ses.rol === "cliente" ? ses.mapa !== false : true, wa: ses.rol === "cliente" ? ses.wa !== false : true, informes: ses.rol === "cliente" ? informesDe(ses) : INFORMES.slice(), lineas: ses.lineas || ["riesgo"], puertos: ses.puertos || [], pver: ses.rol === "cliente" ? pverDe(ses) : PVER.slice() });
 
   if (p === "/api/marejadas" && m === "GET") {
     if (!(ses.lineas || []).includes("marejadas")) return json({ error: "Su usuario no tiene acceso a la línea Marejadas" }, 403);
@@ -194,7 +197,7 @@ async function api(req, env, url) {
     const out = []; let cursor;
     do {
       const l = await env.RIESGO.list({ prefix: "user:", cursor });
-      for (const k of l.keys) { const u = await env.RIESGO.get(k.name, "json"); if (u) out.push({ usuario: u.usuario, nombre: u.nombre, rol: u.rol, ciudades: u.ciudades || [], mapa: u.mapa !== false, wa: u.wa !== false, informes: informesDe(u), lineas: lineasDe(u), puertos: u.puertos || [], activo: u.activo, creado: u.creado, ultimo: u.ultimo || null }); }
+      for (const k of l.keys) { const u = await env.RIESGO.get(k.name, "json"); if (u) out.push({ usuario: u.usuario, nombre: u.nombre, rol: u.rol, ciudades: u.ciudades || [], mapa: u.mapa !== false, wa: u.wa !== false, informes: informesDe(u), lineas: lineasDe(u), puertos: u.puertos || [], pver: pverDe(u), activo: u.activo, creado: u.creado, ultimo: u.ultimo || null }); }
       cursor = l.list_complete ? null : l.cursor;
     } while (cursor);
     out.sort((a, b) => a.usuario.localeCompare(b.usuario, "es", { numeric: true }));
@@ -211,7 +214,7 @@ async function api(req, env, url) {
     const rol = ["cliente", "editor"].includes(b.rol) ? b.rol : "cliente";
     const u = Object.assign(prev || { usuario: b.usuario, creado: new Date().toISOString() },
       { nombre: String(b.nombre || "").slice(0, 80), rol, ciudades: Array.isArray(b.ciudades) ? b.ciudades.slice(0, 100) : [], mapa: b.mapa !== false, wa: b.wa !== false, informes: informesDe(b), activo: b.activo !== false, modificado: new Date().toISOString(),
-        lineas: lineasDe(b), puertos: Array.isArray(b.puertos) ? b.puertos.filter(x => IDS_P.includes(x)) : [] });
+        lineas: lineasDe(b), puertos: Array.isArray(b.puertos) ? b.puertos.filter(x => IDS_P.includes(x)) : [], pver: Array.isArray(b.pver) ? pverDe(b) : (prev && Array.isArray(prev.pver) ? prev.pver : PVER.slice()) });
     if (b.clave) { u.salt = nuevaSal(); u.iter = ITER; u.hash = await hashClave(b.clave, u.salt); }
     await env.RIESGO.put(k, JSON.stringify(u));
     await registrar(env, { ev: prev ? "usuario_editado" : "usuario_creado", usuario: ses.usuario, sobre: b.usuario });
